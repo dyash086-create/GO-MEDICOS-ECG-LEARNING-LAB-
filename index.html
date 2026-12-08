@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GO MEDICOS | ECG Learning Lab</title>
+<style>
+:root{--bg:#eef3f2;--ink:#14242a;--muted:#607078;--navy:#07172c;--teal:#11a6a8;--line:#d8e2e0;--card:#fff;--red:#d94c55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:#07172c;color:white;padding:14px clamp(14px,3vw,34px);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #07172c22}
+.brand{font-weight:900;font-size:22px;letter-spacing:.3px}.brand span{color:#32d0d0}.headright{display:flex;gap:8px;align-items:center}
+button,select,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:11px;padding:9px 13px;background:#fff;color:var(--ink);font-weight:650}
+button.primary{background:#082d3a;color:#fff;border-color:#082d3a}button.active{background:#0b3543;color:white;border-color:#0b3543}
+main:not(#ecgPage){display:none!important}
+#ecgPage{display:block!important}
+main{max-width:1440px;margin:auto;padding:22px clamp(12px,2vw,26px)}
+.intro{background:linear-gradient(115deg,#07172c,#104765);color:white;padding:24px;border-radius:18px;margin-bottom:18px}.intro h1{font-size:clamp(26px,4vw,38px);margin:0 0 5px}.intro p{margin:0;color:#c9e2e8}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:16px;box-shadow:0 3px 14px #0b354308}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.sectionhead h2,.sectionhead h3{margin:0}.muted{color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filters button{border-radius:999px;font-size:13px;padding:7px 12px}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfd;margin:6px 0 10px}
+.conditions{display:flex;flex-wrap:wrap;gap:7px}.conditions button{font-size:13px;border-radius:999px;padding:7px 11px}.conditions button.selected{background:#0b3543;color:white;border-color:#0b3543}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.8fr);gap:15px;align-items:start}
+.ecgpaper{background-color:#fff9f8;background-image:linear-gradient(#f4cfd0 1px,transparent 1px),linear-gradient(90deg,#f4cfd0 1px,transparent 1px),linear-gradient(#e9aeb2 1px,transparent 1px),linear-gradient(90deg,#e9aeb2 1px,transparent 1px);background-size:10px 10px,10px 10px,50px 50px,50px 50px;border:1px solid #e8c5c5;border-radius:10px;overflow:hidden}
+#rhythm{width:100%;height:170px;display:block}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}.stat{background:#edf2f1;border-radius:9px;padding:8px;font-size:12px}.stat b{display:block;font-size:15px;color:#122b34}
+.controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:10px}.controls select{border:1px solid var(--line);border-radius:9px;padding:8px;background:white}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.heartbox{min-height:230px;display:grid;place-items:center;background:#f7faf9;border-radius:12px}
+.heartbox svg{width:min(100%,330px);height:auto}
+.anatomy-label text{font-size:12px;fill:#263c49;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.anatomy-label path{stroke:#435b68;stroke-width:1.4;fill:none}
+.conduction-label text{font-size:12px;fill:#6c3900;font-weight:800;paint-order:stroke;stroke:#fff8e9;stroke-width:3px;stroke-linejoin:round}
+.conduction-label path{stroke:#b87519;stroke-width:1.7;fill:none}
+.heartbox{overflow:hidden}
+.heartbox svg{display:block;width:100%;height:auto;max-height:520px}
+.conpath{fill:none;stroke:#9bb2b8;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.conpath.active{stroke:#e59b18;stroke-dasharray:9 5;animation:conduct .65s linear infinite}
+.conpath.blocked{stroke:#d94c55;stroke-dasharray:4 7;opacity:.8}
+.conpath.delayed{stroke:#e59b18;stroke-dasharray:2 7;animation:conduct 1.8s linear infinite}
+.conpath.intermittent{stroke:#d94c55;stroke-dasharray:7 8;animation:conduct 1.1s linear infinite}
+.node{fill:#c5d4d6;stroke:#789198;stroke-width:2}.node.active{fill:#f2b43e;stroke:#b66b16}
+@keyframes conduct{to{stroke-dashoffset:-28}}
+.condition-lead-chip{display:inline-block;margin:3px 5px 3px 0;padding:4px 9px;border-radius:7px;background:#dff2f7;color:#123b4b;font-weight:800;font-size:12px}
+.lead-select-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.lead-select-row button{min-width:42px;padding:7px 10px;font-size:13px}.lead-select-row button.active{background:#0b3543;color:#fff;border-color:#0b3543}.leadgrid{display:block}#leadRhythmName{color:#0b8fba}.lead{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;text-align:left;width:100%}.lead b{font-size:13px}.lead svg{width:100%;height:66px;display:block}.lead.chosen{border:2px solid #078b8c;background:#f0fbfa;box-shadow:0 0 0 2px #078b8c18}
+.info h3{margin:0 0 6px}.info ul{padding-left:20px;margin:6px 0}.info li{margin:3px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{background:#edf5f4;border-radius:999px;padding:4px 9px;font-size:12px}
+.notice{background:#fff7e7;border:1px solid #f0dfb7;border-radius:10px;padding:10px;color:#66511e;font-size:13px}
+footer{text-align:center;color:#687980;padding:20px;font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+@media(max-width:460px){.stats{grid-template-columns:repeat(3,1fr)}.leadgrid{grid-template-columns:1fr 1fr}.brand{font-size:18px}}
+.conpath.active{stroke:#f2c94c;stroke-width:5;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 2px #e4b52b)}
+.conpath.delayed{stroke:#e49b18;stroke-width:5;stroke-dasharray:3 8;stroke-linecap:round;animation:conduct 1.7s linear infinite}
+.conpath.intermittent{stroke:#e49b18;stroke-width:5;stroke-dasharray:7 9;stroke-linecap:round;animation:conduct .9s linear infinite}
+.conpath.blocked{stroke:#d94c55;stroke-width:5;stroke-dasharray:3 7;opacity:.9}
+.conpath.disorganised{stroke:#d94c55;stroke-width:5;stroke-dasharray:2 5;animation:conduct .35s linear infinite}
+.conpath.reentry{stroke:#f2c94c;stroke-width:5;stroke-dasharray:8 5;animation:conduct .55s linear infinite}
+.conpath.inactive{stroke:#aab4b8;stroke-width:3;opacity:.3}
+.node.blocked{fill:#d94c55;stroke:#8c2530}
+
+.conpath.active{stroke:#f4c928;stroke-width:5.5;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 3px #f4c928)}
+.conpath.delayed{stroke:#ff9f1c;stroke-width:6;stroke-dasharray:3 8;stroke-linecap:round;animation:conduct 1.7s linear infinite}
+.conpath.intermittent{stroke:#e8a020;stroke-width:6;stroke-dasharray:7 10;stroke-linecap:round;animation:conduct .9s linear infinite}
+.conpath.blocked{stroke:#d94c55;stroke-width:5;stroke-dasharray:3 7;opacity:.95}
+.conpath.disorganised{stroke:#f06464;stroke-width:6;stroke-dasharray:2 5;animation:conduct .32s linear infinite}
+.conpath.reentry{stroke:#f4c928;stroke-width:6;stroke-dasharray:8 5;animation:conduct .55s linear infinite;filter:drop-shadow(0 0 3px #f4c928)}
+.conpath.inactive{stroke:#aab4b8;stroke-width:3;opacity:.22}
+
+.impulse-track{fill:none;stroke:#efc928;stroke-width:3;stroke-dasharray:3 5;opacity:.25;stroke-linecap:round}
+.impulse-dot{fill:#fff16b;stroke:#98690a;stroke-width:2;filter:drop-shadow(0 0 4px #ffe34c)}
+.impulse-halo{fill:#ffe36b;opacity:.24;filter:drop-shadow(0 0 5px #f3ce37)}
+.conpath.active{stroke:#efc72d;stroke-width:5.5;stroke-linecap:round;filter:drop-shadow(0 0 3px #efc72d)}
+.conpath.delayed{stroke:#e98c18;stroke-width:6;stroke-dasharray:3 8;animation:conduct 1.6s linear infinite}
+.conpath.intermittent{stroke:#df9b20;stroke-width:6;stroke-dasharray:7 10;animation:conduct .9s linear infinite}
+.conpath.blocked{stroke:#d94c55;stroke-width:5;stroke-dasharray:3 7;opacity:.95}
+.conpath.disorganised{stroke:#e45b61;stroke-width:6;stroke-dasharray:2 5;animation:conduct .32s linear infinite}
+.conpath.reentry{stroke:#f0c928;stroke-width:6;stroke-dasharray:8 5;animation:conduct .55s linear infinite}
+.conpath.inactive{stroke:#aab4b8;stroke-width:3;opacity:.22}
+
+.node{transition:fill .12s,stroke .12s,filter .12s}
+.node.ready{fill:#9eafb4;stroke:#60777f;stroke-width:2}
+.node.active{fill:#f6bd32;stroke:#a9600b;stroke-width:2.5}
+.node.firing{fill:#fff27a;stroke:#e39a12;stroke-width:3;filter:drop-shadow(0 0 7px #ffd83d)}
+.node.filtering{fill:#f2a53b;stroke:#a85b10;stroke-width:3;stroke-dasharray:2 2}
+.node.reentry{fill:#edb52c;stroke:#b75b14;stroke-width:3;filter:drop-shadow(0 0 6px #f4b62b)}
+.node.delayed{fill:#f2a53b;stroke:#ad6418;stroke-width:3;stroke-dasharray:3 2}
+.node.intermittent{fill:#e9a33c;stroke:#a65b12;stroke-width:3;stroke-dasharray:2 3}
+.node.blocked{fill:#d95b62;stroke:#8e2631;stroke-width:3}
+.node.suppressed,.node.bypassed,.node.inactive{fill:#aeb9bd;stroke:#7e8e93;opacity:.55}
+.node.independent{fill:#8ac5e7;stroke:#347da7;stroke-width:3;filter:drop-shadow(0 0 5px #64b8e7)}
+.node-halo{fill:#ffd84a;opacity:0;stroke:none;pointer-events:none}
+.node-halo.active,.node-halo.firing{opacity:.32;filter:drop-shadow(0 0 7px #f4ca35)}
+.node-halo.firing{opacity:.72}
+.node-halo.irregular{opacity:.25;fill:#eaa33b;animation:nodePulse .45s ease-in-out infinite alternate}
+.node-halo.loop{opacity:.35;fill:#f3c02c;animation:nodePulse .6s ease-in-out infinite alternate}
+.node-halo.delayed{opacity:.3;fill:#ef9a2d;animation:nodePulse 1.2s ease-in-out infinite alternate}
+.node-halo.intermittent{opacity:.3;fill:#e9a33c;animation:nodePulse .8s steps(2,end) infinite}
+.node-halo.blocked{opacity:.2;fill:#d94c55}
+.node-halo.off{opacity:0}
+@keyframes nodePulse{from{transform:scale(.85);opacity:.16}to{transform:scale(1.18);opacity:.62}}
+
+.navhome,.navmenu{background:#12384b;color:#fff;border-color:#34576a}
+.site-menu{display:none;position:sticky;top:62px;z-index:6;background:#0b2138;padding:10px 3vw;gap:8px;flex-wrap:wrap}.site-menu.show{display:flex}.site-menu button{background:#15384b;color:#fff;border-color:#31576b}
+.home-page{max-width:1440px}.hero-home{padding:clamp(28px,6vw,68px);border-radius:18px;background:linear-gradient(115deg,#07172c,#104b70);color:white;margin-bottom:22px}.hero-home .eyebrow{letter-spacing:3px;color:#3bd0d1;font-weight:800;font-size:13px}.hero-home h1{font-size:clamp(34px,6vw,58px);line-height:1.08;margin:14px 0}.hero-home h1 span{color:#39c9d0}.hero-home p{max-width:820px;font-size:clamp(16px,2vw,21px);color:#d2e4ee}.hero-pills{display:flex;gap:9px;flex-wrap:wrap;margin-top:24px}.hero-pills span{padding:9px 13px;border:1px solid #ffffff2a;border-radius:10px;background:#ffffff0b}
+.home-section{margin:22px 0}.model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.model-card{display:block;text-align:left;padding:0;overflow:hidden;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 14px #0b354308}.model-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0b354318}.model-card .model-art{height:130px;display:flex;align-items:center;justify-content:center;font-size:60px}.model-art svg{width:100%;height:100%}.model-card small{display:block;color:#138b92;font-weight:800;padding:12px 14px 0;font-size:11px}.model-card h3{margin:2px 14px 5px;font-size:19px}.model-card p{margin:0 14px 10px;color:#61727a;font-size:13px}.open-label{display:block;padding:7px 14px 14px;font-size:13px;font-weight:800;color:#0b5966}.ecg-art{background:linear-gradient(135deg,#0c2038,#123c56)}.anatomy-art{background:linear-gradient(135deg,#ffe9e6,#d5e9f1)}.phys-art{background:linear-gradient(135deg,#e1f4f2,#dceafa)}.clinical-art{background:linear-gradient(135deg,#e7f0ff,#e1f4f0)}.mcq-art{background:linear-gradient(135deg,#eeeaff,#fff2d9);color:#6550aa;font-size:50px;font-weight:900}.sound-art{background:linear-gradient(135deg,#fce8ef,#e4f1ff)}.radio-art{background:linear-gradient(135deg,#101d2c,#344d62);color:#fff}.study-art{background:linear-gradient(135deg,#fff0d9,#e4f1ff)}.why{background:#fff;border:1px solid var(--line);padding:22px;border-radius:16px}.why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.why-grid>div{background:#f4f8f8;border-radius:12px;padding:14px}.why-grid p{color:#61727a;margin-bottom:0}
+.module-page{max-width:1440px}.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.module-grid>.panel{height:100%}.anatomy-visual,.xray-visual{min-height:280px;background:#f3f8f8;border-radius:14px;padding:16px;display:grid;place-items:center}.anatomy-visual svg{width:100%;max-height:420px}.anatomy-visual .organ{cursor:pointer;transition:filter .2s}.anatomy-visual .organ:hover{filter:drop-shadow(0 0 7px #16a6a8)}.case-options{display:grid;gap:8px;margin:12px 0}.case-options button{text-align:left;padding:12px}.case-options button.correct{background:#e2f6eb;border-color:#48a875}.case-options button.incorrect{background:#fff0ef;border-color:#d96b6b}.result-card,.audio-card{background:#f1f7f7;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.result-card strong{display:block;font-size:30px;color:#087e83}.phase-controls{display:flex;gap:7px;flex-wrap:wrap}.cycle-visual{font-size:86px;text-align:center;padding:20px;animation:heartBeat 1s infinite}.cycle-visual.contract{animation:heartBeat .65s infinite}@keyframes heartBeat{0%,100%{transform:scale(1)}20%{transform:scale(1.08)}35%{transform:scale(1)}}
+.audio-card{text-align:center}.audio-icon{font-size:52px;color:#0c8790}.audio-card button{margin-top:8px}.quiz-progress{height:9px;background:#e5eeee;border-radius:99px;overflow:hidden;margin:12px 0}.quiz-progress div{height:100%;width:0;background:#12a5a8;transition:width .2s}.notes-list{display:grid;gap:10px}.note-item{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff}.note-item summary{font-weight:800;cursor:pointer}.note-item p{margin-bottom:0;color:#455b63}.xray-visual svg{width:min(100%,380px);height:auto}.module-page .intro{border-radius:16px}.module-page h2{margin-top:0}
+@media(max-width:760px){.model-grid,.module-grid,.why-grid{grid-template-columns:1fr}.model-card .model-art{height:110px}.site-menu{top:58px}.headright{gap:5px}.navhome,.navmenu{padding:7px 9px;font-size:12px}}
+.model-card{min-height:250px}.model-card p{min-height:44px}#abgPage input{display:block;width:100%;margin:6px 0 14px;padding:10px;border:1px solid var(--line);border-radius:9px}\n.three-canvas{touch-action:none;height:420px;background:#0b1b2b;border-radius:14px;overflow:hidden;touch-action:none}.three-canvas canvas{display:block;width:100%;height:100%}.three-loading{color:white;padding:30px;text-align:center}.controls-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px}
+
+/* GO MEDICOS V1 visual refinement */
+:root{--bg:#f3f7fb;--ink:#13283a;--muted:#617487;--navy:#071a31;--teal:#12b8b2;--line:#dce6ef;--card:#fff;--red:#d94c55}
+body{background:radial-gradient(circle at 85% 0%,#dff6f4 0,transparent 28%),#f3f7fb}
+header{background:linear-gradient(105deg,#06172d 0%,#0b2947 65%,#0c5961 100%);border-bottom:1px solid #ffffff20}
+.brand{letter-spacing:.7px}.brand:before{content:"✚";display:inline-grid;place-items:center;width:27px;height:27px;margin-right:8px;border-radius:9px;background:#12b8b2;color:#06243a;font-size:16px;vertical-align:2px}
+.navhome,.navmenu{border-color:#ffffff38;background:#ffffff12;color:#fff}
+.navhome:hover,.navmenu:hover{background:#ffffff25}
+.hero-home{position:relative;overflow:hidden;background:linear-gradient(115deg,#071a31 0%,#0b3851 58%,#087b7c 100%);border-radius:0 0 28px 28px;padding:clamp(34px,6vw,72px) clamp(20px,5vw,64px);box-shadow:0 18px 45px #0b30451c}
+.hero-home:after{content:"✚";position:absolute;right:7%;top:3%;font-size:clamp(150px,25vw,300px);font-weight:900;color:#ffffff0c;transform:rotate(-12deg);pointer-events:none}
+.hero-home h1{max-width:760px;font-size:clamp(34px,5vw,60px);line-height:1.08;letter-spacing:-1.7px}
+.hero-home p{max-width:650px;font-size:16px;color:#d9e9f0}
+.hero-home .eyebrow{color:#65e3d9;letter-spacing:2px}
+.hero-pills span{border:1px solid #ffffff2b;background:#ffffff12;border-radius:999px;padding:7px 12px}
+.home-section{max-width:1240px;margin:0 auto;padding:30px clamp(14px,3vw,28px)}
+.model-card{border:1px solid #e0e9f1;border-radius:18px;box-shadow:0 8px 24px #102c4210;transition:transform .2s,box-shadow .2s}
+.model-card:hover{transform:translateY(-4px);box-shadow:0 16px 32px #102c4220}
+.module-search{display:flex;align-items:center;gap:10px;max-width:560px;margin:0 0 22px;padding:5px 14px;background:#fff;border:1px solid #d9e5ed;border-radius:14px;box-shadow:0 5px 18px #102c4209}
+.module-search span{font-size:24px;color:#159b9a}
+.module-search input{width:100%;border:0;outline:0;padding:10px 2px;background:transparent;color:var(--ink)}
+.sectionhead h2{letter-spacing:-.5px}
+.site-menu{border:1px solid #dce7ee;box-shadow:0 16px 40px #071a3130;border-radius:0 0 16px 16px}
+footer{background:#071a31;color:#d7e8ee}
+@media(max-width:640px){.hero-home{border-radius:0 0 22px 22px}.hero-home h1{font-size:36px}.module-search{margin-bottom:18px}}
+
+
+.wave-tutor-grid{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}
+.wave-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.wave-buttons button{font-size:13px;padding:9px 7px}
+.wave-buttons button.active{background:#0b817b;color:white;border-color:#0b817b}
+#waveTutorInfo{margin-top:12px;line-height:1.55}
+@media(max-width:720px){.wave-tutor-grid{grid-template-columns:1fr}.wave-buttons{grid-template-columns:repeat(3,1fr)}}
+
+.ecg-print{background:#fffafa;border:1px solid #e7bfc0;border-radius:10px;padding:12px;box-shadow:0 5px 18px #102b3510;color:#1d3038}
+.print-meta,.print-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:#46565c;padding:2px 2px 9px}
+.print-meta b{font-size:12px;letter-spacing:.04em;color:#142e38}
+.print-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #e7bfc0;border-left:1px solid #e7bfc0}
+.print-lead{position:relative;min-width:0;border:0;border-right:1px solid #e7bfc0;border-bottom:1px solid #e7bfc0;border-radius:0;padding:4px 5px 2px;background-color:#fffafa;background-image:linear-gradient(#f5dfe0 1px,transparent 1px),linear-gradient(90deg,#f5dfe0 1px,transparent 1px),linear-gradient(#eabfc1 1px,transparent 1px),linear-gradient(90deg,#eabfc1 1px,transparent 1px);background-size:5px 5px,5px 5px,25px 25px,25px 25px;text-align:left;cursor:pointer}
+.print-lead b,.long-lead b{font-size:11px;color:#22353b;display:block}
+.print-lead svg{width:100%;height:66px;display:block}
+.print-lead.chosen{outline:2px solid #078b8c;outline-offset:-2px;background-color:#fff4ed}
+.long-lead{margin-top:8px;padding:4px 5px 2px;background-color:#fffafa;background-image:linear-gradient(#f5dfe0 1px,transparent 1px),linear-gradient(90deg,#f5dfe0 1px,transparent 1px),linear-gradient(#eabfc1 1px,transparent 1px),linear-gradient(90deg,#eabfc1 1px,transparent 1px);background-size:5px 5px,5px 5px,25px 25px,25px 25px;border:1px solid #e7bfc0}
+.long-lead svg{width:100%;height:76px;display:block}
+.print-foot{padding:9px 2px 0;margin-top:3px;border-top:1px solid #ecd5d5}
+@media(max-width:560px){.ecg-print{padding:7px}.print-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.print-lead svg{height:58px}.print-meta,.print-foot{font-size:9px}}
+@media print{body{background:white}.ecg-print{box-shadow:none;break-inside:avoid}.print-lead{break-inside:avoid}}
+</style></head>
+<body>
+<header><div class="brand">GO <span>MEDICOS</span></div></header>
+<main id="homePage" class="home-page" style="display:none">
+<section class="hero-home"><div class="eyebrow">FREE MEDICAL LEARNING PLATFORM</div><h1>Explore. Understand.<br><span>Practise Medicine.</span></h1><p>Interactive medical learning models for ECG, physiology, anatomy, clinical reasoning, MCQs and bedside sounds. Open a lab and learn at your own pace.</p><div class="hero-pills"><span>✦ Interactive learning</span><span>♫ Audio demonstrations</span><span>✓ Free access</span><span>▣ Mobile friendly</span></div></section>
+<section class="home-section"><div class="module-search"><span>⌕</span><input id="moduleSearch" type="search" placeholder="Search labs, topics or modules… / लैब या विषय खोजें…" aria-label="Search learning modules"></div><div class="sectionhead"><div><h2>Learning Labs</h2><p class="muted">Choose a subject to explore interactive lessons and practice tools.</p></div><span class="pill">All modules free</span></div>
+<div class="model-grid">
+<button class="model-card" onclick="openPage('ecgPage')"><div class="model-art ecg-art"><svg viewBox="0 0 400 110"><path d="M0 64 H70 Q84 64 95 48 L112 20 L133 91 L151 54 H195 Q210 54 223 40 L240 26 L259 75 L275 64 H400" fill="none" stroke="#f5ca55" stroke-width="4"/></svg></div><small>MEDICINE · CARDIOLOGY</small><h3>ECG Learning Lab</h3><p>Explore rhythms, 12-lead examples, conduction pathways and rhythm-wise explanations.</p><span class="open-label">Open Lab →</span></button>
+<button class="model-card" onclick="openPage('anatomyPage')"><div class="model-art anatomy-art">🫀</div><small>ANATOMY</small><h3>Human Anatomy</h3><p>Study organ systems, heart anatomy, chambers, valves, bones and major structures.</p><span class="open-label">Open Lab →</span></button>
+<button class="model-card" onclick="openPage('physiologyPage')"><div class="model-art phys-art">〰️ ❤️ 〰️</div><small>PHYSIOLOGY</small><h3>Physiology Lab</h3><p>Understand cardiac cycle, blood pressure, respiration and basic body functions.</p><span class="open-label">Open Lab →</span></button>
+<button class="model-card" onclick="openPage('clinicalPage')"><div class="model-art clinical-art">🩺</div><small>MEDICINE · CLINICAL CASES</small><h3>Clinical Case Learning</h3><p>Take a history, interpret findings, choose investigations and practise clinical reasoning.</p><span class="open-label">Open Cases →</span></button>
+<button class="model-card" onclick="openPage('mcqPage')"><div class="model-art mcq-art">✓ ?</div><small>EXAM PREPARATION</small><h3>MCQ Practice</h3><p>Test your knowledge with instant answers, explanations and a score summary.</p><span class="open-label">Start Quiz →</span></button>
+<button class="model-card" onclick="openPage('soundsPage')"><div class="model-art sound-art">♫ ♥ ♫</div><small>BEDSIDE SKILLS</small><h3>Heart & Lung Sounds</h3><p>Listen to simulated heart sounds, breathing sounds and learn auscultation points.</p><span class="open-label">Open Sound Lab →</span></button>
+<button class="model-card" onclick="openPage('radiologyPage')"><div class="model-art radio-art">☢︎</div><small>RADIOLOGY</small><h3>Radiology Basics</h3><p>Learn a systematic approach to chest X-ray and common radiology terms.</p><span class="open-label">Open Lab →</span></button>
+<button class="model-card" onclick="openPage('materialsPage')"><div class="model-art study-art">📚</div><small>REFERENCE</small><h3>Study Materials</h3><p>Topic-wise concise notes, quick revision points and learning checklists.</p><span class="open-label">Browse Notes →</span></button>
+<button class="model-card" onclick="openPage('threeDPage')"><div class="model-art anatomy-art">🫀</div><small>ANATOMY · INTERACTIVE 3D</small><h3>3D Anatomy Studio</h3><p>Rotate and zoom simplified organ models with selectable structures.</p><span class="open-label">Open 3D Studio →</span></button><button class="model-card" onclick="openPage('murmurPage')"><div class="model-art sound-art">♥ ♫</div><small>CARDIOLOGY · BEDSIDE</small><h3>Heart Murmur Lab</h3><p>Explore systolic and diastolic murmurs, valve lesions, timing and auscultation sites.</p><span class="open-label">Open Lab →</span></button>
+<button class="model-card" onclick="openPage('abgPage')"><div class="model-art radio-art">pH</div><small>CRITICAL CARE · PHYSIOLOGY</small><h3>ABG Interpretation Lab</h3><p>Enter pH, PaCO₂ and HCO₃⁻ to classify acid–base disorders and compensation.</p><span class="open-label">Open Lab →</span></button>
+<button class="model-card" onclick="openPage('inguinalPage')"><div class="model-art anatomy-art">◈</div><small>ANATOMY · SURGERY</small><h3>Inguinal Canal 3D</h3><p>Study the canal walls, rings, contents and direct versus indirect hernia pathways.</p><span class="open-label">Explore Anatomy →</span></button>
+<button class="model-card" onclick="openPage('usgPage')"><div class="model-art anatomy-art">◉</div><small>RADIOLOGY · ULTRASOUND</small><h3>Liver USG Simulator</h3><p>Learn liver segments, sonographic windows, normal landmarks and common patterns.</p><span class="open-label">Open Simulator →</span></button>
+</div></section>
+<section class="home-section why"><h2>Learn by exploring</h2><div class="why-grid"><div><b>Interactive models</b><p>Tap options and observe how learning diagrams and explanations change.</p></div><div><b>Clinical reasoning</b><p>Practise structured thinking with educational case scenarios.</p></div><div><b>Audio learning</b><p>Use simulated sounds to understand the basics of auscultation.</p></div></div></section>
+</main>
+<main id="anatomyPage" class="module-page" style="display:none">
+<section class="intro"><h1>Human Anatomy Lab</h1><p>Explore major organs and structures. Select a topic to view a labelled teaching diagram and detailed notes.</p></section>
+<div class="panel"><div class="sectionhead"><h2>Choose an anatomy topic</h2><span class="pill">Interactive study</span></div><div id="anatomyTopics" class="conditions"></div></div>
+<div class="layout"><section class="panel"><h2 id="anatomyTitle">Structure of the Heart</h2><div id="anatomyVisual" class="anatomy-visual"></div></section><section class="panel info"><h2 id="anatomySub">Overview</h2><div id="anatomyText"></div></section></div>
+</main>
+<main id="physiologyPage" class="module-page" style="display:none">
+<section class="intro"><h1>Physiology Lab</h1><p>Understand how normal body systems work through interactive learning controls.</p></section>
+<div class="module-grid"><section class="panel"><h2>Cardiac Cycle Simulator</h2><p class="muted">Select a phase to see chamber activity, valve state and heart sounds.</p><div class="phase-controls" id="phaseControls"></div><div id="cycleVisual" class="cycle-visual">❤️</div><h3 id="phaseTitle">Ventricular filling</h3><p id="phaseText"></p><div class="notice" id="valveState"></div></section>
+<section class="panel"><h2>Blood Pressure & Cardiac Output</h2><label>Heart rate: <b id="hrVal">72</b> bpm</label><input id="hrRange" type="range" min="40" max="160" value="72"><label>Stroke volume: <b id="svVal">70</b> mL</label><input id="svRange" type="range" min="30" max="120" value="70"><div class="result-card"><small>Estimated cardiac output</small><strong id="coVal">5.0 L/min</strong><p class="muted">CO = Heart rate × Stroke volume ÷ 1000</p></div><h3>Respiratory physiology</h3><p>Tidal volume is the air moved during a normal breath. Minute ventilation is tidal volume multiplied by respiratory rate.</p></section></div>
+</main>
+<main id="clinicalPage" class="module-page" style="display:none">
+<section class="intro"><h1>Clinical Case Learning</h1><p>Work through educational patient scenarios. Choose the most appropriate next step and review the reasoning.</p></section>
+<div class="panel"><div class="sectionhead"><h2>Case library</h2><span class="pill">Interactive scenarios</span></div><div id="caseChoices" class="conditions"></div></div>
+<div class="layout"><section class="panel"><div class="sectionhead"><h2 id="caseTitle">Case 1 · Chest discomfort</h2><span class="pill">Simulation</span></div><div id="caseStory"></div><h3 id="caseQuestion">What is the best next step?</h3><div id="caseOptions" class="case-options"></div><div id="caseFeedback" class="notice" style="display:none"></div><button id="nextCase" class="primary" style="margin-top:12px">Next case →</button></section><section class="panel"><h2>Clinical approach</h2><ol><li>Assess immediate safety and ABCs.</li><li>Take a focused history and examine the patient.</li><li>Review vital signs and relevant investigations.</li><li>Build a differential diagnosis.</li><li>Reassess and escalate when indicated.</li></ol><div class="notice">Cases are educational scenarios, not treatment instructions. Real patients require local protocols and qualified clinical supervision.</div></section></div>
+</main>
+<main id="mcqPage" class="module-page" style="display:none">
+<section class="intro"><h1>MCQ Practice</h1><p>Test your medical knowledge. Select an answer to see the explanation and track your score.</p></section>
+<div class="panel"><div class="sectionhead"><h2 id="quizTopic">Mixed Medical MCQs</h2><span class="pill" id="quizProgress">Question 1</span></div><div class="quiz-progress"><div id="quizBar"></div></div><h3 id="quizQuestion"></h3><div id="quizOptions" class="case-options"></div><div id="quizFeedback" class="notice" style="display:none"></div><div class="controls"><button id="quizNext" class="primary">Next question →</button><button id="quizRestart">Restart quiz</button><b id="quizScore">Score: 0</b></div></div>
+</main>
+<main id="soundsPage" class="module-page" style="display:none">
+<section class="intro"><h1>Heart & Lung Sounds Lab</h1><p>Listen to generated teaching tones and learn the timing and clinical meaning of common sounds.</p></section>
+<div class="module-grid"><section class="panel"><h2>Heart sounds</h2><p>Select a sound pattern. Press play to hear a simplified audio demonstration.</p><div id="heartSoundChoices" class="conditions"></div><div class="audio-card"><div class="audio-icon">♥</div><h3 id="heartSoundTitle">Normal S1–S2</h3><p id="heartSoundInfo">S1 marks closure of the mitral and tricuspid valves. S2 marks closure of the aortic and pulmonary valves.</p><button class="primary" id="playHeartSound">♫ Play heart sound</button></div><h3>Auscultation areas</h3><ul><li>Aortic: right 2nd intercostal space, parasternal</li><li>Pulmonary: left 2nd intercostal space</li><li>Tricuspid: left lower sternal border</li><li>Mitral: apex, usually 5th intercostal space near midclavicular line</li></ul></section>
+<section class="panel"><h2>Lung sounds</h2><div id="lungSoundChoices" class="conditions"></div><div class="audio-card"><div class="audio-icon">♬</div><h3 id="lungSoundTitle">Vesicular breath sound</h3><p id="lungSoundInfo">Soft, low-pitched sound heard over most peripheral lung fields; inspiration is longer than expiration.</p><button class="primary" id="playLungSound">♫ Play breathing sound</button></div><div class="notice">Audio is synthesised for learning and is not a recording of a real patient.</div></section></div>
+</main>
+<main id="radiologyPage" class="module-page" style="display:none">
+<section class="intro"><h1>Radiology Basics</h1><p>Learn a structured approach to common imaging studies and important terminology.</p></section>
+<div class="panel"><div class="sectionhead"><h2>Chest X-ray learning topics</h2></div><div id="xrayTopics" class="conditions"></div></div>
+<div class="layout"><section class="panel"><h2 id="xrayTitle">Systematic Chest X-ray Review</h2><div id="xrayVisual" class="xray-visual"></div></section><section class="panel info"><h2>Learning notes</h2><div id="xrayText"></div></section></div>
+</main>
+<main id="materialsPage" class="module-page" style="display:none">
+<section class="intro"><h1>Study Materials</h1><p>Topic-wise revision notes for medical and paramedical learners.</p></section>
+<div class="panel"><input id="notesSearch" class="search" placeholder="Search notes: anatomy, ECG, shock, respiration…"><div id="notesList" class="notes-list"></div></div>
+</main>
+
+<main id="threeDPage" class="module-page" style="display:none">
+<section class="intro"><h1>3D Anatomy Studio</h1><p>Rotate, zoom and inspect simplified 3D teaching models. Internet access is required for the 3D engine.</p></section>
+<div class="module-grid"><section class="panel"><h2 id="threeDTitle">3D Heart Explorer</h2>
+<div class="conditions"><button onclick="load3DModel('heart')">Heart</button><button onclick="load3DModel('lungs')">Lungs</button><button onclick="load3DModel('kidney')">Kidney</button><button onclick="load3DModel('brain')">Brain</button><button onclick="load3DModel('liver')">Liver</button></div>
+<div id="threeDCanvas" class="three-canvas"><div class="three-loading">Loading 3D model…</div></div>
+<div class="controls-row"><button class="primary" onclick="reset3D()">Reset view</button><label>Zoom <input id="threeZoom" type="range" min="4" max="12" value="7" step=".2"></label></div><p class="muted">Drag to rotate · use zoom slider · select structures to read about them. Simplified teaching geometry, not a diagnostic model.</p></section>
+<section class="panel"><h2>Explore structures</h2><div id="threeDParts" class="conditions"></div><div id="threeDInfo"><h3>Heart</h3><p>Select a structure.</p></div></section></div></main><main id="murmurPage" class="module-page" style="display:none">
+<section class="intro"><h1>Heart Murmur Lab</h1><p>Interactive auscultation learning: select a lesion to review timing, mechanism, location, radiation and clinical clues.</p></section>
+<div class="panel"><h2>Select a murmur</h2><div id="murmurChoices" class="conditions"></div></div>
+<div class="module-grid"><section class="panel"><h2 id="murmurName">Aortic stenosis</h2><div class="audio-card"><div class="audio-icon">♥ ♫</div><p id="murmurTiming"></p><button class="primary" id="murmurPlay">♫ Play simulated murmur</button><p class="muted">Educational synthetic audio only; not a real clinical recording.</p></div><h3>Auscultation focus</h3><div id="murmurSite"></div></section><section class="panel"><h2>Clinical interpretation</h2><div id="murmurDetails"></div></section></div>
+</main>
+<main id="abgPage" class="module-page" style="display:none">
+<section class="intro"><h1>ABG Interpretation Lab</h1><p>Use the stepwise approach: pH → PaCO₂ → HCO₃⁻ → compensation → oxygenation. This calculator is a learning aid.</p></section>
+<div class="module-grid"><section class="panel"><h2>Enter arterial blood gas values</h2><label>pH</label><input id="abgPH" type="number" step="0.01" value="7.30"><label>PaCO₂ (mmHg)</label><input id="abgCO2" type="number" value="50"><label>HCO₃⁻ (mmol/L)</label><input id="abgHCO3" type="number" value="24"><label>PaO₂ (mmHg, optional)</label><input id="abgO2" type="number" value="80"><button class="primary" id="abgCalc">Interpret ABG</button><div id="abgResult" class="result-card" aria-live="polite">Enter values and interpret.</div></section>
+<section class="panel"><h2>Stepwise method</h2><ol><li>Check pH: acidemia (&lt;7.35), alkalemia (&gt;7.45), or near-normal.</li><li>Check PaCO₂ (respiratory component) and HCO₃⁻ (metabolic component).</li><li>Identify the primary process that explains the pH.</li><li>Assess expected compensation; mixed disorders may be present.</li><li>Assess oxygenation in clinical context.</li></ol><div class="notice">A calculated pattern is not a diagnosis. Consider sample quality, clinical context, lactate, electrolytes, anion gap and local reference ranges.</div></section></div>
+</main>
+<main id="inguinalPage" class="module-page" style="display:none">
+<section class="intro"><h1>Inguinal Canal Anatomy Explorer</h1><p>Layered schematic teaching model. Select structures to reveal boundaries, contents and clinical relevance.</p></section>
+<div class="module-grid"><section class="panel"><h2>Interactive schematic</h2><div class="anatomy-visual"><svg viewBox="0 0 520 340" role="img" aria-label="Schematic inguinal canal"><path d="M70 80 L430 80 L430 115 L70 115Z" fill="#d6e8e8" stroke="#347b83" stroke-width="3"/><path d="M70 230 L430 230 L430 265 L70 265Z" fill="#f2d9bd" stroke="#9d7048" stroke-width="3"/><path d="M105 125 Q250 165 405 215" fill="none" stroke="#159b91" stroke-width="18" stroke-linecap="round"/><circle cx="105" cy="125" r="18" fill="#e7b84e" stroke="#785b19" stroke-width="3"/><circle cx="405" cy="215" r="18" fill="#e7b84e" stroke="#785b19" stroke-width="3"/><path d="M110 126 Q240 160 400 214" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 7"/><g fill="#17323a" font-size="14"><text x="78" y="57">Internal oblique / transversus roof</text><text x="78" y="292">Inguinal ligament (floor)</text><text x="70" y="105">Deep ring</text><text x="365" y="250">Superficial ring</text><text x="195" y="188">Inguinal canal</text></g></svg></div><div id="inguinalChoices" class="conditions"></div></section><section class="panel"><h2 id="inguinalTitle">Inguinal canal</h2><div id="inguinalInfo"></div></section></div>
+</main>
+<main id="usgPage" class="module-page" style="display:none">
+<section class="intro"><h1>Liver Ultrasound Learning Simulator</h1><p>Explore a schematic ultrasound teaching screen and normal anatomical landmarks. This is an illustration, not a diagnostic ultrasound scanner.</p></section>
+<div class="module-grid"><section class="panel"><h2>Choose a view / finding</h2><div id="usgChoices" class="conditions"></div><div class="anatomy-visual"><svg viewBox="0 0 520 300" role="img" aria-label="Illustrative liver ultrasound schematic"><rect width="520" height="300" rx="12" fill="#17242b"/><path d="M30 35 Q180 10 300 48 Q420 82 490 35 L490 250 Q300 220 30 270Z" fill="#65747b" opacity=".55"/><path d="M60 100 Q250 35 450 105 Q350 205 85 220Z" fill="#a8b5b7" opacity=".75"/><path d="M85 160 Q220 125 420 165" stroke="#e4eeee" stroke-width="5" fill="none"/><path d="M260 75 L260 225" stroke="#f4d77b" stroke-width="4"/><text x="25" y="285" fill="#fff" font-size="13">Illustrative grayscale sonographic texture · not patient imaging</text></svg></div></section><section class="panel"><h2 id="usgTitle">Normal liver overview</h2><div id="usgInfo"></div></section></div>
+</main>
+
+<main id="ecgPage" style="display:block">
+<section class="intro"><h1>ECG Learning Lab</h1><p>Select any ECG condition to automatically update its live rhythm, 12-lead ECG printout and cardiac conduction teaching view.</p></section>
+<section class="panel">
+<div class="sectionhead"><h2>Choose a condition</h2><span class="muted" id="count">All conditions available</span></div>
+<input id="search" class="search" placeholder="Search: AF, STEMI, potassium, bundle branch block…">
+<div class="filters" id="filters"></div>
+<div class="conditions" id="conditions"></div>
+</section>
+<div class="layout">
+<div>
+<section class="panel">
+<div class="sectionhead"><div><h2 id="rhythmTitle">Normal sinus rhythm</h2><span class="muted">Live rhythm simulator · selected lead: <b id="selectedLeadLabel">II</b></span></div><span class="pill">25 mm/s · 10 mm/mV</span></div>
+<div class="lead-select-row" id="leadSelect" aria-label="Select live ECG lead"></div>
+<div class="ecgpaper"><svg id="rhythm" viewBox="0 0 900 170" preserveAspectRatio="none" aria-label="Simulated ECG rhythm strip"><path id="rhythmPath" fill="none" stroke="#087f69" stroke-width="3" stroke-linejoin="round"/></svg></div>
+<div class="controls"><button id="play" class="primary">Ⅱ Pause</button><button id="speedSlow">0.5×</button><button id="speedNormal" class="active">1×</button><button id="speedFast">2×</button><button id="beatBtn">♫ Beat sound</button><span class="muted" id="status">Running</span></div>
+<div class="stats"><div class="stat">Rate (bpm)<b id="rate">72</b></div><div class="stat">Rhythm<b id="rhythmStat">Regular</b></div><div class="stat">PR interval<b id="pr">160 ms</b></div><div class="stat">QRS<b id="qrs">90 ms</b></div><div class="stat">QTc<b id="qtc">400 ms</b></div></div>
+</section>
+<section class="panel">
+<div class="sectionhead"><div><h2>12-lead ECG · <span id="leadRhythmName">Normal sinus rhythm</span></h2><span class="muted">Standard 12-lead print layout · Select a condition to redraw all leads and the long rhythm strip.</span></div><span class="pill">I · II · III · aVR · aVL · aVF · V1–V6</span></div>
+<div class="leadgrid" id="leads"></div>
+<div class="notice" style="margin-top:10px">Teaching illustration: each lead is generated for the selected condition. It is schematic and not a substitute for a clinical 12-lead ECG.</div>
+</section>
+
+<section class="panel" id="waveformTutor">
+ <div class="sectionhead"><div><h2>ECG Waveform Tutor</h2><span class="muted">Select a component to study its electrical meaning</span></div><span class="pill">Interactive basics</span></div>
+ <div class="wave-tutor-grid">
+  <div class="ecgpaper"><svg viewBox="0 0 900 210" preserveAspectRatio="none" aria-label="Schematic ECG waveform">
+   <path d="M0 110 H900" stroke="#d8b9b9" stroke-width="1" stroke-dasharray="4 5"/>
+   <path id="tutorWave" d="M0 110 L90 110 Q115 110 130 92 Q145 70 160 110 L205 110 L225 130 L245 35 L265 155 L285 110 L360 110 Q405 110 425 85 Q450 60 475 110 L900 110" fill="none" stroke="#087f69" stroke-width="4" stroke-linejoin="round"/>
+   <g fill="#17324a" font-size="20" font-weight="700"><text x="142" y="55">P</text><text x="242" y="25">QRS</text><text x="440" y="52">T</text></g>
+  </svg></div>
+  <div class="wave-buttons" id="waveButtons">
+   <button class="active" data-wave="P">P wave</button><button data-wave="PR">PR interval</button><button data-wave="QRS">QRS complex</button><button data-wave="ST">ST segment</button><button data-wave="T">T wave</button><button data-wave="QT">QT interval</button>
+  </div>
+ </div>
+ <div class="notice" id="waveTutorInfo"><b>P wave:</b> Atrial depolarization. Usually upright in lead II and precedes each normal QRS complex.</div>
+ <p class="muted">Typical adult reference values vary with heart rate, age and clinical context. Interpret ECGs with symptoms, prior tracings and validated clinical criteria.</p>
+</section>
+<section class="panel info"><h2>ECG description & interpretation</h2><h3 id="descTitle">Normal sinus rhythm</h3><p id="description"></p><h3>Key ECG features</h3><ul id="features"></ul><h3>Common causes / associations</h3><ul id="causes"></ul><h3>Clinical learning points</h3><p id="clinical"></p></section>
+</div>
+<div>
+<section class="panel">
+<div class="sectionhead"><h2>Cardiac conduction system</h2><span class="muted">Impulse pathway</span></div>
+<div class="heartbox">
+<svg id="conductionSvg" viewBox="0 0 520 440" role="img" aria-label="Labeled anatomical-style heart and animated cardiac conduction system">
+<defs>
+ <linearGradient id="myocardium" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe1df"/><stop offset=".55" stop-color="#eeaab0"/><stop offset="1" stop-color="#c96c7b"/></linearGradient>
+ <linearGradient id="chamberR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8eaf5"/><stop offset="1" stop-color="#8bb8d4"/></linearGradient>
+ <linearGradient id="chamberL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9d7d6"/><stop offset="1" stop-color="#df8994"/></linearGradient>
+ <linearGradient id="artery" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#df7882"/><stop offset="1" stop-color="#a94357"/></linearGradient>
+ <filter id="impulseGlow"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<!-- Great vessels behind the heart -->
+<path d="M218 145 C206 91 218 39 256 28 C291 18 322 39 324 70 L324 136" fill="none" stroke="#b94f61" stroke-width="31" stroke-linecap="round"/>
+<path d="M218 145 C206 91 218 39 256 28 C291 18 322 39 324 70 L324 136" fill="none" stroke="#e9949d" stroke-width="22" stroke-linecap="round"/>
+<path d="M283 127 C290 83 337 79 383 91" fill="none" stroke="#8db6d0" stroke-width="27" stroke-linecap="round"/>
+<path d="M283 127 C290 83 337 79 383 91" fill="none" stroke="#c9e0ee" stroke-width="18" stroke-linecap="round"/>
+<path d="M121 67 L121 183" stroke="#8fb5ce" stroke-width="25" stroke-linecap="round"/><path d="M121 67 L121 183" stroke="#d2e4ef" stroke-width="16" stroke-linecap="round"/>
+<path d="M392 125 L392 184" stroke="#c97d89" stroke-width="20" stroke-linecap="round"/><path d="M392 125 L392 184" stroke="#f0bdc2" stroke-width="12" stroke-linecap="round"/>
+<!-- Myocardial silhouette -->
+<path d="M258 134 C221 93 151 105 124 157 C83 238 147 340 269 409 C374 347 445 244 401 160 C373 105 302 94 258 134Z" fill="url(#myocardium)" stroke="#a74d60" stroke-width="4"/>
+<!-- Four chambers -->
+<path d="M139 177 Q158 139 207 151 Q234 161 247 207 L245 248 Q190 263 151 231Z" fill="url(#chamberR)" stroke="#a75c6c" stroke-width="3"/>
+<path d="M273 205 Q282 151 324 146 Q372 143 391 187 L377 242 Q331 268 275 249Z" fill="url(#chamberL)" stroke="#a75c6c" stroke-width="3"/>
+<path d="M151 244 Q191 266 245 253 L259 384 Q194 356 157 298Z" fill="url(#chamberR)" stroke="#a75c6c" stroke-width="3"/>
+<path d="M275 253 Q328 268 380 244 Q374 329 271 390Z" fill="url(#chamberL)" stroke="#a75c6c" stroke-width="3"/>
+<!-- Septum and valve hints -->
+<path d="M260 211 Q256 282 265 388" stroke="#a64c60" stroke-width="7" fill="none"/>
+<path d="M238 242 Q258 256 280 241 M238 249 Q258 265 281 250" stroke="#a64c60" stroke-width="3" fill="none"/>
+<path d="M208 145 Q222 170 245 185 M303 143 Q284 169 274 190" stroke="#fff0ec" stroke-width="5" fill="none"/>
+<!-- Labels for chambers and vessels -->
+<g class="anatomy-label"><text x="18" y="112">Superior vena cava</text><path d="M116 108 L121 108"/></g>
+<g class="anatomy-label"><text x="386" y="66">Aorta</text><path d="M376 70 L324 70"/></g>
+<g class="anatomy-label"><text x="388" y="112">Pulmonary artery</text><path d="M383 115 L356 101"/></g>
+<g class="anatomy-label"><text x="8" y="203">Right atrium</text><path d="M108 199 L159 194"/></g>
+<g class="anatomy-label"><text x="395" y="201">Left atrium</text><path d="M390 197 L353 190"/></g>
+<g class="anatomy-label"><text x="14" y="319">Right ventricle</text><path d="M119 314 L185 304"/></g>
+<g class="anatomy-label"><text x="395" y="318">Left ventricle</text><path d="M390 313 L337 310"/></g>
+<g class="anatomy-label"><text x="15" y="389">Interventricular septum</text><path d="M164 383 L254 338"/></g>
+<!-- Conduction pathways over myocardium -->
+<path id="saav" class="conpath active" d="M179 169 Q213 155 253 194"/>
+<path id="avhis" class="conpath active" d="M253 194 Q261 220 261 250 L261 276"/>
+<path id="rbb" class="conpath active" d="M261 276 Q229 298 213 342 Q204 365 185 378"/>
+<path id="lbb" class="conpath active" d="M261 276 Q300 299 321 344 Q333 366 352 379"/>
+<path id="purkinjeR" class="conpath active" d="M213 342 Q183 333 178 309 M213 342 Q221 363 232 374 M185 378 Q167 359 160 342"/>
+<path id="purkinjeL" class="conpath active" d="M321 344 Q350 332 362 308 M321 344 Q309 365 296 378 M352 379 Q371 358 379 340"/>
+<!-- SA/AV/His nodes -->
+<circle id="saHalo" cx="179" cy="169" r="17" class="node-halo"/>
+<circle id="sanode" cx="179" cy="169" r="8" class="node active"/>
+<circle id="avHalo" cx="253" cy="194" r="17" class="node-halo"/>
+<circle id="avnode" cx="253" cy="194" r="8" class="node active"/>
+<circle id="hisHalo" cx="261" cy="250" r="15" class="node-halo"/>
+<circle id="hisnode" cx="261" cy="250" r="7" class="node active"/>
+<!-- Animated impulse travels along a representative pathway -->
+<g id="dynamicImpulseLayer" pointer-events="none"></g>
+<path id="impulseRoute" d="M179 169 Q213 155 253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378" fill="none" stroke="none"/>
+<circle id="impulseGlow" cx="179" cy="169" r="13" fill="#ffe36b" opacity=".5" filter="url(#impulseGlow)"/>
+<circle id="impulseDot" cx="179" cy="169" r="6" fill="#fff16b" stroke="#9b6811" stroke-width="2"/>
+<!-- Conduction system labels -->
+<g class="conduction-label">
+ <text x="17" y="151">SA node</text><path d="M91 148 L171 166"/>
+ <text x="17" y="235">AV node</text><path d="M91 231 L245 197"/>
+ <text x="18" y="269">Bundle of His</text><path d="M117 265 L253 253"/>
+ <text x="18" y="293">Right bundle branch</text><path d="M153 289 L224 302"/>
+ <text x="365" y="270">Left bundle branch</text><path d="M363 274 L298 303"/>
+ <text x="365" y="350">Purkinje fibers</text><path d="M361 345 L346 359"/>
+</g>
+</svg></div><p id="conductionNote" class="muted" style="font-size:13px;margin:10px 2px 0">Electrical impulse pathway updates with the selected condition.</p><div class="notice" id="conditionLeadPanel" style="margin-top:12px"><b>Leads showing changes</b><p id="conditionLeadNames" style="margin:6px 0 2px">—</p><span id="conditionLeadDetail" class="muted">Select a condition to see the related leads.</span></div>
+<p class="muted">The SA node normally initiates the impulse. It spreads across both atria, pauses briefly at the AV node, then travels through the His bundle, right and left bundle branches, and Purkinje fibres to activate the ventricles.</p>
+</section>
+<section class="panel info"><h3>How the heart works in this rhythm</h3><p id="heartwork">In normal sinus rhythm, the SA node acts as the natural pacemaker. Atrial depolarisation produces the P wave; ventricular depolarisation produces the QRS complex; ventricular repolarisation produces the T wave.</p><h3>Lead-wise changes</h3><p id="leadchanges">Normal sinus rhythm: regular P waves before each QRS, with a consistent PR interval and narrow QRS complexes.</p></section>
+<section class="panel"><h3>Learning controls</h3><p class="muted">Use the condition buttons above to change the simulated rhythm and teaching notes. Use the speed buttons to adjust the animation.</p><div class="notice">Educational simulation only. These schematic ECGs are not real patient tracings and must not be used to diagnose or treat a patient. Always confirm findings with a clinical-quality 12-lead ECG and qualified supervision.</div></section>
+</div></div></main>
+<footer>GO MEDICOS · ECG Learning Lab · Rhythm study · 12-lead learning · Educational use only</footer>
+<script>
+const groups={
+"Normal and sinus":["Normal sinus rhythm","Sinus bradycardia","Sinus tachycardia"],
+"Supraventricular":["Atrial fibrillation","Atrial flutter","SVT (AVNRT)","Atrial ectopic beats"],
+"Ventricular":["Ventricular ectopics (PVCs)","Ventricular tachycardia","Torsades de pointes","Ventricular fibrillation","Asystole"],
+"Blocks and conduction":["First-degree AV block","Second-degree AV block, Mobitz I","Second-degree AV block, Mobitz II","Third-degree (complete) heart block","Right bundle branch block","Left bundle branch block","Wolff-Parkinson-White"],
+"Ischaemia and infarction":["Anterior STEMI","Inferior STEMI","Lateral STEMI","Posterior MI","NSTEMI / ischaemia","Acute pericarditis"],
+"Electrolytes and other":["Hyperkalaemia","Hypokalaemia","Long QT","Left ventricular hypertrophy","Brugada pattern","Pulmonary embolism (S1Q3T3)","Digoxin effect","Hypothermia","Dextrocardia","Left anterior fascicular block","Right axis deviation","Bifascicular block","Trifascicular block"]
+};
+const db={
+"Normal sinus rhythm":[72,"Regular","160 ms","90 ms","400 ms","A sinus rhythm generated by the sinoatrial node, with a normal rate and consistent atrioventricular conduction.",["Rate 60–100 bpm and regular","Upright P waves in I, II and aVF; inverted in aVR","One P wave before every QRS; PR 120–200 ms","QRS under 120 ms"],["Healthy resting heart","Normal physiological variation"],"Atrial depolarisation is followed by ventricular depolarisation in the expected sequence.","Normal P-QRS-T sequence across leads."],
+"Sinus bradycardia":[48,"Regular","160 ms","90 ms","400 ms","Sinus rhythm with a heart rate below 60 beats/min. Assess symptoms and haemodynamic stability.",["Rate below 60 bpm","Normal P before each QRS","PR usually 120–200 ms; narrow QRS"],["Sleep or athletic conditioning","Vagal tone; medicines; sinus node dysfunction"],"The SA node fires more slowly, so the intervals between otherwise normal beats are longer.","P waves precede each QRS; R-R intervals are prolonged."],
+"Sinus tachycardia":[118,"Regular","150 ms","90 ms","390 ms","Sinus rhythm faster than 100 beats/min, commonly a response to physiological stress or illness.",["Rate above 100 bpm","Normal sinus P waves before each QRS","Usually narrow QRS; gradual onset and offset"],["Fever, pain, anxiety","Dehydration, anaemia, hypoxia; sepsis; hyperthyroidism"],"The SA node increases its firing rate. Look for and treat the underlying cause rather than treating the number alone.","P waves may merge with preceding T waves at faster rates."],
+"Atrial fibrillation":[130,"Irregularly irregular","Not measurable","90 ms","Variable","A supraventricular arrhythmia with disorganised atrial electrical activity and an irregular ventricular response.",["No consistent discrete P waves","Irregularly irregular R-R intervals","QRS usually narrow unless aberrancy or bundle branch block"],["Hypertension, age, structural heart disease","Thyroid disease, alcohol, infection"],"Atria activate chaotically; impulses reach the AV node irregularly, producing an irregular ventricular rhythm.","No organised P waves; irregular R-R intervals in multiple leads."],
+"Atrial flutter":[150,"Often regular","Not measurable","90 ms","Variable","A macro-re-entrant atrial rhythm, often with saw-tooth flutter waves and a fixed or variable AV conduction ratio.",["Saw-tooth flutter waves, often visible in II, III, aVF","Atrial rate commonly about 250–350/min","Ventricular response depends on AV conduction"],["Structural heart disease","Post cardiac surgery; pulmonary disease"],"A rapid organised atrial circuit drives repeated atrial depolarisations; the AV node blocks some impulses.","Flutter waves are often prominent in inferior leads and V1."],
+"SVT (AVNRT)":[180,"Regular","Usually hidden","80 ms","350 ms","A regular narrow-complex tachycardia. AV nodal re-entry is a common mechanism; diagnosis requires clinical ECG assessment.",["Regular narrow-complex tachycardia","P waves may be hidden in or just after QRS","Abrupt onset and termination may occur"],["Re-entry within or near AV node","Often occurs without structural heart disease"],"A re-entry circuit rapidly activates the ventricles through the normal conduction system.","P waves may be difficult to see; assess all leads and rhythm strip."],
+"Anterior STEMI":[96,"Usually regular","160 ms","100 ms","430 ms","ST elevation in anatomically contiguous anterior leads may indicate acute anterior myocardial injury. Urgent clinical assessment is required.",["ST elevation in V1–V4 may be present","Reciprocal ST depression may occur in inferior leads","Serial ECGs and troponin are important"],["Acute coronary artery occlusion","Atherosclerotic coronary disease"],"Injury to anterior ventricular myocardium alters repolarisation vectors and may produce regional ST elevation.","Look for contiguous changes in V1–V4; correlate with symptoms and serial ECGs."],
+"Inferior STEMI":[92,"Usually regular","160 ms","100 ms","430 ms","ST elevation in II, III and aVF may indicate inferior myocardial injury. Assess right ventricular involvement when clinically indicated.",["ST elevation in II, III and aVF","Reciprocal ST depression may appear in I and aVL","Consider right-sided leads if indicated"],["Acute coronary artery occlusion","Coronary atherosclerosis"],"Inferior wall injury changes the ST segment in leads facing the inferior surface of the heart.","II, III, aVF are the key inferior leads; compare I and aVL for reciprocal change."],
+"NSTEMI / ischaemia":[88,"Usually regular","160 ms","90 ms","420 ms","Myocardial ischaemia may produce ST depression or T-wave inversion; NSTEMI diagnosis requires clinical assessment and cardiac biomarkers.",["Horizontal or downsloping ST depression may occur","T-wave inversion may occur","ECG can be non-diagnostic; serial ECG and troponin needed"],["Coronary artery disease","Supply-demand mismatch"],"Ischaemia changes ventricular repolarisation; patterns vary with territory, severity and timing.","Assess contiguous leads and compare with prior ECGs."],
+"Acute pericarditis":[95,"Usually regular","160 ms","90 ms","410 ms","Inflammation of the pericardium can cause widespread concave ST elevation and PR depression; differential diagnosis includes STEMI.",["Diffuse ST elevation in many leads","PR depression; PR elevation in aVR","Usually no territorial reciprocal ST depression"],["Viral or idiopathic inflammation","Autoimmune disease; renal failure"],"Inflammation affects the epicardial surface broadly, creating widespread rather than single-territory changes.","Look for diffuse changes and clinical features; do not diagnose from a single feature."],
+"Right bundle branch block":[82,"Regular","160 ms","130 ms","420 ms","Delayed right ventricular activation produces a widened QRS with characteristic right-precordial morphology.",["QRS ≥120 ms in complete RBBB"," rsR′ pattern in V1 may occur","Broad terminal S wave in I and V6"],["Can be incidental","Structural heart or pulmonary disease"],"The right ventricle activates later because conduction through the right bundle is delayed.","Compare V1 and V6; assess QRS duration and prior ECG."],
+"Left bundle branch block":[80,"Regular","160 ms","150 ms","440 ms","Delayed left ventricular activation causes a broad QRS and secondary ST-T changes. Acute symptoms need urgent evaluation.",["QRS ≥120 ms","Broad/notched R waves in I, aVL, V5–V6","Deep S in V1; discordant ST-T changes"],["Hypertension and cardiomyopathy","Ischaemic or structural heart disease"],"The right ventricle activates first; left ventricular activation spreads more slowly cell-to-cell.","Assess morphology in V1 and lateral leads; compare with prior ECG."],
+"Hyperkalaemia":[78,"Variable","160 ms","110 ms","Variable","Elevated potassium can cause progressive ECG changes, but ECG severity does not reliably predict serum potassium.",["Tall peaked T waves may occur","PR prolongation and QRS widening","Severe cases may develop sine-wave morphology"],["Renal impairment","Medicines; tissue breakdown"],"High extracellular potassium changes myocardial resting membrane potential and conduction.","Check serum potassium urgently when suspected; ECG alone cannot quantify it."],
+"Hypokalaemia":[86,"Usually regular","160 ms","90 ms","Prolonged","Low potassium may cause flattened T waves, ST depression and prominent U waves, increasing arrhythmia risk.",["Flattened or inverted T waves","ST depression and prominent U waves","Apparent QT/QU prolongation"],["Diuretics or gastrointestinal loss","Poor intake; endocrine causes"],"Low potassium alters repolarisation and can increase myocardial electrical instability.","Look especially in precordial leads; confirm with serum electrolytes."],
+"Long QT":[78,"Usually regular","160 ms","90 ms","Prolonged","A prolonged QTc may be congenital or acquired and can predispose to torsades de pointes.",["QTc prolonged for age/sex and context","Measure QT carefully and correct for rate","Assess medicines and electrolytes"],["QT-prolonging medicines","Low potassium/magnesium/calcium; inherited syndromes"],"Delayed ventricular repolarisation lengthens the QT interval and may create early after-depolarisations.","Confirm QT manually and use an appropriate correction formula."],
+"Ventricular tachycardia":[170,"Usually regular","Not applicable","160 ms","Variable","A broad-complex tachycardia may be ventricular tachycardia and should be treated as an emergency until proven otherwise.",["Wide QRS tachycardia","AV dissociation, capture or fusion beats may support VT","Assess pulse and haemodynamic stability immediately"],["Prior MI or scar","Cardiomyopathy; electrolyte disturbance"],"Rapid impulses originate in ventricular tissue or a ventricular re-entry circuit, bypassing normal activation.","A broad-complex tachycardia requires urgent expert assessment; do not rely on a simulator for decisions."],
+"Ventricular ectopics (PVCs)":[72,"Variable","Not applicable","Wide","Normal","Premature ventricular beats arise from ventricular myocardium and often have a wide, abnormal QRS.",["Premature wide QRS","Usually no preceding sinus P wave","Often followed by a compensatory pause"],["Can occur in healthy people","Stimulants; electrolyte issues; structural heart disease"],"An ectopic ventricular focus fires early, activating the ventricles outside the normal pathway.","Assess frequency, symptoms, morphology and underlying heart disease."]
+};
+const defaults=[80,"Regular","160 ms","90 ms","410 ms","This is a teaching pattern. Review the morphology and correlate it with clinical context.",["Review rate, rhythm, P waves, PR interval, QRS width and ST-T segments","Compare contiguous leads and prior ECGs","Confirm with a real 12-lead ECG"],["Underlying cardiac or systemic conditions vary"],"Electrical activation begins in specialised conduction tissue and spreads through the myocardium.","Interpret the full tracing, not one lead in isolation."];
+let current="Normal sinus rhythm",running=true,speed=1,phase=0,raf=0,audioCtx=null,osc=null,gain=null,beatSound=false,heartSound=false,lastBeat=0,selectedLead=1;
+const $=id=>document.getElementById(id);
+const all=Object.values(groups).flat();
+function drawConditions(filter=""){ $("conditions").innerHTML="";let n=0;Object.entries(groups).forEach(([g,arr])=>{let wrap=document.createElement("div");wrap.style.width="100%";let label=document.createElement("div");label.className="muted";label.style.cssText="font-size:12px;margin:8px 0 5px;font-weight:700";label.textContent=g;wrap.append(label);let row=document.createElement("div");row.className="conditions";arr.filter(x=>x.toLowerCase().includes(filter.toLowerCase())).forEach(x=>{n++;let b=document.createElement("button");b.textContent=x;b.className=x===current?"selected":"";b.onclick=()=>select(x);row.append(b)});if(row.children.length){wrap.append(row);$("conditions").append(wrap)}});$("count").textContent=n+" conditions · all unlocked"}
+function explainCondition(x,d){
+ if(db[x]) return d;
+ let lower=x.toLowerCase(), group=Object.entries(groups).find(([g,a])=>a.includes(x))?.[0]||"";
+ let category,features,causes,lead,mechanism;
+ if(group==="Blocks and conduction"){category="conduction abnormality";features=["Check whether every P wave is followed by a QRS complex","Measure PR interval and QRS duration carefully","Look for dropped beats, AV dissociation or bundle-branch morphology"];causes=["Age-related conduction system fibrosis","Ischaemic or structural heart disease","Medicines or metabolic disturbances, depending on the block"];lead="Assess P waves and QRS relationship in lead II and V1; compare QRS width and morphology in I, V1 and V6.";mechanism="The electrical impulse is slowed or interrupted as it travels from the atria through the AV node or His-Purkinje system. The exact ECG pattern depends on where conduction is delayed and whether impulses are intermittently or completely blocked.";}
+ else if(group==="Ventricular"){category="ventricular rhythm";features=["Assess pulse and haemodynamic stability first in a real patient","Look at QRS width, regularity and beat-to-beat morphology","Check for AV dissociation, capture/fusion beats or chaotic activity where relevant"];causes=["Prior myocardial infarction or myocardial scar","Cardiomyopathy or structural heart disease","Electrolyte disturbance or drug effects"];lead="Wide or abnormal ventricular complexes are usually visible across multiple leads; examine V1, V6 and the limb leads together.";mechanism="Electrical activation starts in the ventricles or follows an abnormal ventricular pathway rather than the usual SA-node-to-AV-node route. This changes the shape and timing of ventricular depolarisation.";}
+ else if(group==="Ischaemia and infarction"){category="ischaemia / myocardial injury pattern";features=["Look for ST-segment elevation or depression in anatomically contiguous leads","Assess T-wave shape and any reciprocal changes","Compare with previous and serial ECGs; correlate with symptoms and biomarkers"];causes=["Coronary artery disease and reduced myocardial blood flow","Acute coronary plaque event or oxygen supply-demand mismatch"];lead="Territory matters: anterior V1–V4, inferior II/III/aVF, lateral I/aVL/V5–V6; posterior injury may require posterior leads.";mechanism="When myocardium is ischaemic or injured, its electrical recovery differs from surrounding tissue. This can shift the ST segment and alter T waves. The exact pattern depends on the affected region and timing.";}
+ else if(group==="Electrolytes and other"){category="repolarisation, chamber or axis pattern";features=["Review rate, rhythm, PR, QRS and QT/QTc","Inspect T waves, ST segments, axis and voltage in the appropriate leads","Confirm suspected electrolyte abnormalities with blood tests"];causes=["Electrolyte imbalance or medication effects","Hypertension, structural heart disease or systemic illness depending on the pattern"];lead="Changes may be most apparent in precordial leads or in specific limb leads; interpret all 12 leads together.";mechanism="Electrolytes influence resting membrane potential and repolarisation. Chamber enlargement, axis deviation and channel disorders can also alter ECG voltage, direction or timing.";}
+ else {category="supraventricular rhythm";features=["Check whether the rhythm is regular or irregular","Identify P waves and their relationship to QRS complexes","Measure ventricular rate, PR interval and QRS width"];causes=["Atrial ectopic activity or re-entry circuits","Structural heart disease, lung disease, thyroid or systemic triggers depending on the rhythm"];lead="Lead II is useful for rhythm and P waves; V1 can help reveal atrial activity. Confirm the pattern across the full tracing.";mechanism="The rhythm begins above the ventricles, often in the atria or around the AV node. The ventricular response depends on how impulses pass through the AV node.";}
+ let description=`${x} is an ECG pattern in the ${category} group. To understand it, first identify the heart rate, then decide whether the rhythm is regular, inspect P waves, measure the PR interval, assess QRS width, and finally review the ST segment and T waves. The pattern shown here is a simplified teaching simulation; real ECG appearance can vary between patients and with the timing of recording.`;
+ let clinical=`In practice, interpret this finding together with symptoms, blood pressure, oxygen saturation, medications, previous ECGs and relevant laboratory tests. A single ECG feature rarely establishes the full diagnosis. If the patient has chest pain, syncope, severe breathlessness, hypotension or an unstable rhythm, arrange urgent clinical assessment and follow local emergency protocols.`;
+ return [d[0],d[1],d[2],d[3],d[4],description,features,causes,clinical,lead];
+}
+let activeImpulseTracks=[];
+function updateConduction(x=current){
+ const n=String(x||current||"").toLowerCase(), set=(id,m)=>{const e=$(id);if(e)e.setAttribute("class","conpath "+m)}, node=(id,m)=>{const e=$(id);if(e)e.setAttribute("class","node "+m)};
+ const base=["saav","avhis","rbb","lbb","purkinjeR","purkinjeL"];base.forEach(id=>set(id,"active"));["sanode","avnode","hisnode"].forEach(id=>node(id,"active"));
+ const tracks={
+ normal:["M179 169 Q211 154 253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378","M179 169 Q211 154 253 194 Q261 220 261 250 L261 276 Q300 299 321 344 Q333 366 352 379"],
+ atria:["M179 169 Q137 143 140 192 Q143 236 191 228 Q232 220 253 194","M195 164 Q220 150 236 178 Q248 199 223 214 Q201 225 195 202 Q189 183 211 174"],
+ flutter:["M179 169 C123 135 117 213 169 232 C221 251 260 212 253 194 C246 169 211 151 179 169","M253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378"],
+ avnrt:["M253 194 C219 169 218 218 253 226 C287 233 292 190 253 194","M253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378","M253 194 Q261 220 261 250 L261 276 Q300 299 321 344 Q333 366 352 379"],
+ rbbb:["M179 169 Q211 154 253 194 Q261 220 261 250 L261 276 Q300 299 321 344 Q333 366 352 379","M179 169 Q211 154 253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378"],
+ lbbb:["M179 169 Q211 154 253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378","M179 169 Q211 154 253 194 Q261 220 261 250 L261 276 Q300 299 321 344 Q333 366 352 379"],
+ escape:["M261 276 Q229 298 213 342 Q204 365 185 378","M261 276 Q300 299 321 344 Q333 366 352 379"],
+ ventricular:["M185 378 Q204 344 235 319 Q261 294 261 276 Q285 310 321 344 Q337 365 352 379","M352 379 Q328 337 292 319 Q261 294 261 276 Q235 310 213 342 Q197 365 185 378"],
+ chaotic:["M145 216 Q191 152 235 218 Q286 265 333 210 Q380 161 352 300 Q310 375 256 350 Q194 382 145 216","M150 292 Q202 245 228 290 Q263 330 305 270 Q350 230 378 300","M179 169 Q145 187 191 228 Q233 246 253 194"],
+ pac:["M190 180 Q213 157 253 194 Q261 220 261 250 L261 276 Q229 298 213 342 Q204 365 185 378","M190 180 Q211 154 253 194 Q261 220 261 250 L261 276 Q300 299 321 344 Q333 366 352 379"],
+ pvc:["M185 378 Q208 344 235 319 Q261 294 261 276 Q285 310 321 344 Q337 365 352 379"]
+ };
+ let k="normal",note="SA node → atria → AV node → His bundle → right and left bundle branches → Purkinje fibres. Two ventricular wavefronts activate both ventricles.",stagger=.16;
+ const mark=(ids,m)=>ids.forEach(id=>set(id,m));
+ if(n.includes("atrial fibrillation")){k="atria";mark(["saav"],"disorganised");stagger=.36;note="Atrial fibrillation: multiple disorganised atrial wavefronts replace one coordinated SA-node wave. The AV node filters these impulses, producing irregular ventricular activation."}
+ else if(n.includes("atrial flutter")){k="flutter";mark(["saav"],"reentry");stagger=.3;note="Atrial flutter: a rapid atrial re-entry circuit repeatedly activates the atria. Only some impulses pass through the AV node to activate the ventricles."}
+ else if(n.includes("svt")||n.includes("avnrt")||n.includes("avrt")){k="avnrt";mark(["saav","avhis"],"reentry");note="SVT/AVNRT: a re-entry circuit around or near the AV junction drives rapid activation, followed by conduction to the ventricles."}
+ else if(n.includes("first-degree")){k="normal";mark(["avhis"],"delayed");stagger=.48;note="First-degree AV block: every atrial impulse reaches the ventricles, but AV conduction is prolonged. The wavefront pauses at the AV node before splitting into both ventricular pathways."}
+ else if(n.includes("mobitz")||n.includes("second-degree")){k="normal";mark(["avhis"],"intermittent");stagger=.7;note="Second-degree AV block: some atrial impulses conduct to the ventricles and others are blocked. The diagram alternates conducted beats with dropped ventricular activations."}
+ else if(n.includes("third-degree")||n.includes("complete heart")){k="escape";mark(["avhis"],"blocked");node("avnode","blocked");stagger=.5;note="Complete AV block: atrial impulses do not reach the ventricles. A separate escape focus below the block activates the ventricles independently."}
+ else if(n.includes("right bundle")||n.includes("rbbb")){k="rbbb";mark(["rbb","purkinjeR"],"delayed");stagger=.48;note="RBBB: left ventricular activation occurs first through the intact left bundle. Right ventricular activation is delayed and spreads later, so the two wavefronts are asynchronous."}
+ else if(n.includes("left bundle")||n.includes("lbbb")){k="lbbb";mark(["lbb","purkinjeL"],"delayed");stagger=.48;note="LBBB: right ventricular activation occurs first through the intact right bundle. Left ventricular activation is delayed and spreads later, so the two wavefronts are asynchronous."}
+ else if(n.includes("bifascicular")){k="rbbb";mark(["rbb"],"blocked");mark(["purkinjeR"],"delayed");note="Bifascicular block: two fascicles are impaired. Activation travels through the remaining conducting fascicle first, with delayed spread in the affected territory."}
+ else if(n.includes("ventricular tachycardia")||n==="vt"){k="ventricular";mark(["saav","avhis"],"blocked");mark(["rbb","lbb","purkinjeR","purkinjeL"],"reentry");note="VT: the impulse starts in ventricular tissue or a ventricular circuit, not at the SA node. Yellow wavefronts begin in the ventricles and spread through ventricular muscle."}
+ else if(n.includes("ventricular fibrillation")||n.includes("torsades")){k="chaotic";mark(base,"disorganised");note="VF: multiple chaotic ventricular wavefronts move in different directions without coordinated activation. Torsades is polymorphic VT with changing ventricular activation direction."}
+ else if(n.includes("asystole")){k="none";mark(base,"inactive");note="Asystole: no organised ventricular electrical activation is represented; the impulse animation stops."}
+ else if(n.includes("premature ventricular")||n.includes("ventricular ectopic")||n.includes("pvc")){k="pvc";mark(["rbb","lbb","purkinjeR","purkinjeL"],"reentry");note="PVC: an early impulse begins in ventricular myocardium and spreads abnormally through the ventricles, usually followed by a compensatory pause."}
+ else if(n.includes("premature atrial")||n.includes("atrial ectopic")||n.includes("pac")){k="pac";mark(["saav"],"reentry");note="PAC: an early atrial impulse begins outside the SA node, spreads through the atria, and usually conducts through the AV node to both ventricles."}
+ else if(n.includes("heart failure")||n.includes("cardiomyopathy")||n.includes("chf")){k="normal";note="Heart failure mainly impairs pumping. Electrical activation may still follow the normal SA-to-AV-to-His–Purkinje route. If LBBB, AF or another rhythm disorder coexists, select it separately to show that electrical pattern."}
+ else if(n.includes("sinus")||n.includes("mi")||n.includes("stemi")||n.includes("ischaemia")||n.includes("ischemia")||n.includes("pericarditis")||n.includes("hypertrophy")||n.includes("long qt")||n.includes("potassium")){k="normal";note="The selected condition does not automatically imply a conduction block. The impulse follows the normal pathway unless a separate AV block, bundle-branch block or arrhythmia is present."}
+ else if(n.includes("junctional")){k="escape";note="Junctional rhythm: the impulse begins near the AV junction, then travels down the His–Purkinje system to activate both ventricles."}
+ activeImpulseTracks=(tracks[k]||tracks.normal).map((d,i)=>({d,offset:i*stagger,speed:k==="chaotic"?(i%2?1.35:.8):1}));
+ const layer=$("dynamicImpulseLayer");
+ if(layer){layer.innerHTML="";activeImpulseTracks.forEach((t,i)=>{const ns="http://www.w3.org/2000/svg",path=document.createElementNS(ns,"path"),halo=document.createElementNS(ns,"circle"),dot=document.createElementNS(ns,"circle");path.setAttribute("d",t.d);path.setAttribute("id","activeTrack"+i);path.setAttribute("class","impulse-track");layer.append(path);halo.setAttribute("r","12");halo.setAttribute("id","activeHalo"+i);halo.setAttribute("class","impulse-halo");layer.append(halo);dot.setAttribute("r","5.5");dot.setAttribute("id","activeDot"+i);dot.setAttribute("class","impulse-dot");layer.append(dot);});}
+ const old=$("impulseDot"),glow=$("impulseGlow");if(old)old.style.display="none";if(glow)glow.style.display="none";
+ 
+ const setNodeState=(id,state)=>{const el=$(id);if(el)el.setAttribute("class","node "+state)};
+ const setHalo=(id,state)=>{const el=$(id);if(el)el.setAttribute("class","node-halo "+state)};
+ ["sanode","avnode","hisnode"].forEach(id=>setNodeState(id,"ready"));
+ ["saHalo","avHalo","hisHalo"].forEach(id=>setHalo(id,""));
+ // Rhythm-specific pacemaker and AV-junction behaviour.
+ if(n.includes("atrial fibrillation")){setNodeState("sanode","suppressed");setHalo("saHalo","off");setNodeState("avnode","filtering");setHalo("avHalo","irregular")}
+ else if(n.includes("atrial flutter")){setNodeState("sanode","bypassed");setHalo("saHalo","off");setNodeState("avnode","filtering");setHalo("avHalo","irregular")}
+ else if(n.includes("svt")||n.includes("avnrt")||n.includes("avrt")){setNodeState("sanode","bypassed");setHalo("saHalo","off");setNodeState("avnode","reentry");setHalo("avHalo","loop")}
+ else if(n.includes("first-degree")){setNodeState("avnode","delayed");setHalo("avHalo","delayed")}
+ else if(n.includes("mobitz")||n.includes("second-degree")){setNodeState("avnode","intermittent");setHalo("avHalo","intermittent")}
+ else if(n.includes("third-degree")||n.includes("complete heart")){setNodeState("avnode","blocked");setHalo("avHalo","blocked");setNodeState("sanode","independent");setHalo("saHalo","active")}
+ else if(n.includes("right bundle")||n.includes("rbbb")){setNodeState("sanode","active");setNodeState("avnode","active");setNodeState("hisnode","active");setHalo("hisHalo","active")}
+ else if(n.includes("left bundle")||n.includes("lbbb")){setNodeState("sanode","active");setNodeState("avnode","active");setNodeState("hisnode","active");setHalo("hisHalo","active")}
+ else if(n.includes("ventricular tachycardia")||n==="vt"||n.includes("ventricular fibrillation")||n.includes("torsades")||n.includes("ventricular ectopic")||n.includes("pvc")){setNodeState("sanode","bypassed");setNodeState("avnode","bypassed");setHalo("saHalo","off");setHalo("avHalo","off");setNodeState("hisnode","bypassed");setHalo("hisHalo","off")}
+ else if(n.includes("asystole")){["sanode","avnode","hisnode"].forEach(id=>setNodeState(id,"inactive"));["saHalo","avHalo","hisHalo"].forEach(id=>setHalo(id,"off"))}
+ else if(n.includes("junctional")){setNodeState("sanode","bypassed");setHalo("saHalo","off");setNodeState("avnode","active");setHalo("avHalo","active")}
+ else {setNodeState("sanode","active");setHalo("saHalo","active")}
+
+ const el=$("conductionNote");if(el)el.textContent=note;
+}
+const conditionLeadMap={
+ "Normal sinus rhythm":{leads:["II","I","aVF"],primary:1,note:"Normal sinus P waves are usually upright in II, I and aVF; these are not pathological changes."},
+ "Sinus bradycardia":{leads:["II","I","aVF"],primary:1,note:"Sinus P waves are typically easiest to assess in lead II; the main finding is a slow rate."},
+ "Sinus tachycardia":{leads:["II","I","aVF"],primary:1,note:"Sinus P waves are typically assessed in lead II; the main finding is a fast rate."},
+ "Atrial fibrillation":{leads:["II","V1"],primary:1,note:"Look for absent organised P waves and fibrillatory baseline; V1 may show atrial activity clearly."},
+ "Atrial flutter":{leads:["II","III","aVF","V1"],primary:1,note:"Flutter waves are often prominent in inferior leads and V1."},
+ "SVT (AVNRT)":{leads:["II","V1","aVR"],primary:1,note:"Retrograde P waves may be hidden in or just after the QRS; inspect inferior leads and V1."},
+ "Anterior STEMI":{leads:["V1","V2","V3","V4"],primary:8,note:"Anterior injury pattern: contiguous anterior precordial leads; assess reciprocal changes too."},
+ "Inferior STEMI":{leads:["II","III","aVF"],primary:1,note:"Inferior injury pattern; compare I and aVL for reciprocal ST depression."},
+ "Lateral STEMI":{leads:["I","aVL","V5","V6"],primary:10,note:"Lateral territory leads; assess reciprocal inferior changes."},
+ "Posterior MI":{leads:["V1","V2","V3","V7–V9 (posterior leads)"],primary:7,note:"Standard 12-lead may show reciprocal ST depression/tall R in V1–V3; confirm with posterior leads V7–V9."},
+ "NSTEMI / ischaemia":{leads:["I","II","aVL","V4","V5","V6"],primary:10,note:"Ischaemic ST depression or T-wave inversion can occur in contiguous leads; distribution varies."},
+ "Acute pericarditis":{leads:["I","II","III","aVL","aVF","V2–V6"],primary:1,note:"Widespread ST elevation/PR depression may occur; aVR (and sometimes V1) may show reciprocal changes."},
+ "Right bundle branch block":{leads:["V1","V2","I","V6"],primary:6,note:"Assess rsR′/terminal R′ in V1–V2 and broad terminal S in I and V6."},
+ "Left bundle branch block":{leads:["I","aVL","V5","V6","V1"],primary:10,note:"Broad/notched lateral R waves and predominantly negative QRS in V1; assess full QRS morphology."},
+ "Left ventricular hypertrophy":{leads:["I","aVL","V5","V6"],primary:10,note:"Voltage criteria are assessed in lateral leads (e.g. R in I/aVL/V5/V6) with deep S in V1–V3; strain may cause lateral ST-T changes."},
+ "Brugada pattern":{leads:["V1","V2","V3"],primary:6,note:"Characteristic ST-segment morphology is assessed in right precordial leads; high right-precordial placement may be used clinically."},
+ "Pulmonary embolism (S1Q3T3)":{leads:["I","III","V1–V3"],primary:2,note:"S1Q3T3 involves I and III; right-heart strain may also produce anterior T-wave inversion. Findings are not sensitive or specific."},
+ "Hyperkalaemia":{leads:["II","V2","V3","V4"],primary:7,note:"Peaked T waves may be diffuse; QRS widening and P-wave changes can occur as severity increases."},
+ "Hypokalaemia":{leads:["II","V2–V6"],primary:10,note:"Look for ST depression, flattened T waves and prominent U waves, often best seen in precordial leads."},
+ "Long QT":{leads:["II","V5","V6"],primary:1,note:"Measure QT in a lead with a clear T-wave end; II and V5 are commonly used."},
+ "Dextrocardia":{leads:["I","aVR","V1–V6"],primary:0,note:"Look for negative P/QRS/T in I and reversed or absent normal R-wave progression; verify lead placement."},
+ "Right axis deviation":{leads:["I","II","III","aVF"],primary:2,note:"Axis is assessed from limb leads; QRS is relatively negative in I and positive in III/aVF in right axis deviation."},
+ "Left anterior fascicular block":{leads:["I","aVL","II","III","aVF"],primary:4,note:"Marked left axis deviation with qR in I/aVL and rS in II, III, aVF may be seen."},
+ "Wolff-Parkinson-White":{leads:["I","II","V1","V4–V6"],primary:1,note:"Short PR, delta wave and widened QRS may be visible across multiple leads; morphology varies by pathway."}
+};
+function getConditionLeadInfo(x){
+ if(conditionLeadMap[x])return conditionLeadMap[x];
+ const low=x.toLowerCase();
+ if(low.includes("mobitz")||low.includes("heart block")||low.includes("av block"))return {leads:["II","V1"],primary:1,note:"Assess P waves, PR relationships and dropped QRS complexes; lead II and V1 are useful rhythm leads."};
+ if(low.includes("ventricular fibrillation")||low.includes("asystole"))return {leads:["II","V1"],primary:1,note:"Rhythm diagnosis requires assessment across the tracing and confirmation that leads are connected."};
+ if(low.includes("ventricular")||low.includes("torsades"))return {leads:["II","V1","V5"],primary:1,note:"Assess QRS morphology and rhythm across multiple leads; lead II and V1 are useful for rhythm analysis."};
+ if(low.includes("ectopic"))return {leads:["II","V1","V5"],primary:1,note:"Compare premature beat morphology with the underlying rhythm in multiple leads."};
+ return {leads:["II"],primary:1,note:"Lead distribution depends on the specific ECG pattern; review the full 12-lead tracing."};
+}
+function updateConditionLeadPanel(x){
+ const info=getConditionLeadInfo(x), names=$("conditionLeadNames"), detail=$("conditionLeadDetail");
+ names.innerHTML=info.leads.map(n=>`<span class="condition-lead-chip">${n}</span>`).join("");
+ detail.textContent=info.note;
+ $("conductionNote").textContent=`Selected condition: ${x}. Related ECG leads are highlighted below.`;
+}
+function select(x){current=x;phase=0;const leadInfo=getConditionLeadInfo(x);selectedLead=leadInfo.primary;updateConditionLeadPanel(x);updateConduction(x);let d=explainCondition(x,db[x]||defaults);$("rhythmTitle").textContent=x;$("descTitle").textContent=x;$("rate").textContent=d[0];$("rhythmStat").textContent=d[1];$("pr").textContent=d[2];$("qrs").textContent=d[3];$("qtc").textContent=d[4];$("description").textContent=d[5];$("features").innerHTML=d[6].map(t=>"<li>"+t+"</li>").join("");$("causes").innerHTML=d[7].map(t=>"<li>"+t+"</li>").join("");$("clinical").textContent=d[8];$("leadchanges").textContent=d[9];$("heartwork").textContent=heartText(x);$("leadRhythmName").textContent=x;$("selectedLeadLabel").textContent=leadNames[selectedLead];drawConditions($("search").value);drawLeadControls();drawLeads();$("rhythmPath").setAttribute("d",pathFor(0,900,selectedLead));$("selectedLeadLabel").textContent=leadNames[selectedLead];$("status").textContent=running?"Running":"Paused";}
+function heartText(x){if(x.includes("block"))return "The impulse is delayed or interrupted at a point in the conduction pathway. The atria and ventricles may therefore activate at different times.";if(x.includes("STEMI")||x.includes("ischaemia")||x.includes("MI"))return "A region of myocardium is injured or receives insufficient oxygen. Its electrical recovery differs from surrounding tissue, altering the ST segment and T wave.";if(x.includes("fibrillation")||x.includes("tachycardia")||x.includes("flutter"))return "The heart is activated rapidly by an abnormal electrical focus or re-entry circuit. The ventricular rate and pumping efficiency depend on the rhythm.";if(x.includes("potassium")||x.includes("Long QT"))return "Electrolyte changes or delayed repolarisation alter the electrical recovery of heart muscle and may increase arrhythmia risk.";return "The SA node initiates an electrical impulse. It spreads across the atria, pauses at the AV node, then travels through the His-Purkinje system to activate the ventricles."}
+function beat(t,lead=1){
+ const d=db[current]||defaults, bpm=d[0], period=60/Math.max(30,bpm);
+ const beatNo=Math.floor(t), r=((t%1)+1)%1, name=current.toLowerCase();
+ const has=s=>name.includes(s);
+ let rr=r, base=.0;
+ // Distinct rhythm signatures; time is normalised to the selected rate.
+ if(has("atrial fibrillation")){rr=(r+.15*Math.sin(beatNo*2.31)+.08*Math.sin(beatNo*4.17)+1)%1;}
+ if(has("second-degree")||has("mobitz")||has("third-degree")||has("complete heart")){if((beatNo%4)===3)return .035*Math.sin(r*15);}
+ if(has("ventricular fibrillation"))return .33*Math.sin(t*33+lead)+.23*Math.sin(t*49)+.14*Math.sin(t*71);
+ if(has("asystole"))return .004*Math.sin(t*7);
+ if(has("torsades"))return Math.sin(r*2*Math.PI*2.4)*(.18+.8*(.5+.5*Math.sin(beatNo*.55)));
+ let p=.12*Math.exp(-Math.pow((rr-.18)/.035,2));
+ let q=-.14*Math.exp(-Math.pow((rr-.38)/.012,2));
+ let qrsWidth=(has("bundle branch")||has("ventricular tachycardia")||has("ventricular ectopic")||has("(pvc)")||has("hyperkalaemia")||has("bifascicular")||has("trifascicular")||has("ventricular hypertrophy"))?.05:.014;
+ let R=1.05*Math.exp(-Math.pow((rr-.405)/qrsWidth,2));
+ let s=-.28*Math.exp(-Math.pow((rr-.455)/(qrsWidth*1.15),2));
+ let tw=.32*Math.exp(-Math.pow((rr-.68)/.08,2));
+ base=p+q+R+s+tw;
+ if(has("atrial fibrillation"))base+=.07*Math.sin(t*22)+.04*Math.sin(t*37);
+ if(has("atrial flutter"))base+=.17*Math.sin(r*2*Math.PI*5.5);
+ if(has("svt")){base=.02*Math.exp(-Math.pow((r-.18)/.03,2))+1.05*Math.exp(-Math.pow((r-.41)/.015,2))-.25*Math.exp(-Math.pow((r-.45)/.02,2))+.25*Math.exp(-Math.pow((r-.67)/.08,2));}
+ if(has("ventricular tachycardia"))base=.95*Math.sin(r*2*Math.PI*2.3)*Math.exp(-Math.pow((r-.5)/.36,2));
+ if(has("ectopic")||has("(pvc)")){if(beatNo%4===2)base=1.2*Math.exp(-Math.pow((r-.47)/.07,2))-.45*Math.exp(-Math.pow((r-.58)/.045,2));}
+ if(has("stemi")){let terr=has("anterior")?(lead>=6&&lead<=9):has("inferior")?(lead===1||lead===2||lead===5):has("lateral")?(lead===4||lead===10||lead===11):has("posterior")?(lead===6||lead===7):false;if(terr&&r>.47&&r<.84)base+=.32;}
+ if(has("nstemi")||has("ischaemia")){if([1,2,4,5,8,9,10,11].includes(lead)&&r>.48&&r<.82)base-=.17;}
+ if(has("pericarditis")&&r>.47&&r<.84)base+=.2;
+ if(has("hyperkalaemia"))base+=.35*Math.exp(-Math.pow((r-.68)/.045,2))-.12*Math.exp(-Math.pow((r-.4)/.03,2));
+ if(has("hypokalaemia"))base-=.22*Math.exp(-Math.pow((r-.68)/.06,2))-.07*Math.exp(-Math.pow((r-.83)/.03,2));
+ if(has("long qt"))base+=.18*Math.exp(-Math.pow((r-.83)/.13,2));
+ if(has("brugada")&&lead===6)base+=r>.45&&r<.78?.3:0;
+ if(has("right bundle")){base*=1.15;if(lead===6)base+=.3*Math.exp(-Math.pow((r-.48)/.045,2));}
+ if(has("left bundle")){base*=1.2;if([0,4,10,11].includes(lead))base+=.25*Math.exp(-Math.pow((r-.48)/.06,2));}
+ if(has("left ventricular hypertrophy"))base*=1.35;
+ if(has("right axis deviation"))base*=([1,2,5,6,7,8,9].includes(lead)?1.35:.55);
+ if(has("dextrocardia"))base*=([0,1,2,4,6,7,8,9,10,11].includes(lead)?-1:1);
+ if(has("pulmonary embolism")){if([1,2,5].includes(lead))base-=.15*Math.exp(-Math.pow((r-.4)/.025,2));if(lead===6)base+=.22*Math.exp(-Math.pow((r-.45)/.04,2));}
+ if(has("digoxin"))base-=.14*Math.exp(-Math.pow((r-.55)/.05,2));
+ if(has("hypothermia"))base+=.12*Math.exp(-Math.pow((r-.53)/.025,2));
+ if(has("first-degree")||has("mobitz"))p*=.8;
+ if(has("sinus bradycardia"))base*=1;
+ return base;
+}
+function pathFor(offset=0,width=900,lead=1){
+ let d="",rate=(db[current]||defaults)[0],period=60/Math.max(30,rate);
+ for(let x=0;x<=width;x+=2){let t=(x/width*4+phase+offset)/period;let y=85-beat(t,lead)*48;d+=(x===0?"M":"L")+x.toFixed(1)+" "+y.toFixed(1)+" ";}
+ return d;
+}
+function animate(){if(running){phase+=.012*speed; $("rhythmPath").setAttribute("d",pathFor(0,900,selectedLead));moveImpulse();if(beatSound||heartSound){let rate=(db[current]||defaults)[0];let interval=60/rate;if(performance.now()/1000-lastBeat>interval){lastBeat=performance.now()/1000;playBeat()}}}raf=requestAnimationFrame(animate)}
+function playBeat(){if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)()}let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=55;g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.14,audioCtx.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.13);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.14)}
+const leadNames=["I","II","III","aVR","aVL","aVF","V1","V2","V3","V4","V5","V6"];
+function leadSvg(i){let pts="";for(let x=0;x<=260;x+=2){let t=(x/260*2+phase)/(60/Math.max(30,(db[current]||defaults)[0]));let v=beat(t,i);let y=34-v*21;pts+=(x===0?"M":"L")+x+" "+y+" "}return `<svg viewBox="0 0 260 68" preserveAspectRatio="none"><path d="${pts}" fill="none" stroke="#07836d" stroke-width="2.1"/></svg>`}
+function chooseLead(i){selectedLead=i;$("selectedLeadLabel").textContent=leadNames[i];$("rhythmPath").setAttribute("d",pathFor(0,900,selectedLead));drawLeadControls();drawLeads()}
+function drawLeadControls(){$("leadSelect").innerHTML=leadNames.map((n,i)=>`<button type="button" class="${i===selectedLead?"active":""}" data-lead="${i}">${n}</button>`).join("");$("leadSelect").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>chooseLead(Number(b.dataset.lead))))}
+function printLeadPath(leadIndex, seconds=2.5, width=260, height=76){
+ const bpm=(db[current]||defaults)[0], period=60/Math.max(30,bpm);
+ let d="";
+ for(let x=0;x<=width;x+=2){
+   const t=(x/width*seconds)/period;
+   const v=beat(t,leadIndex);
+   const y=height/2-v*(height*.31);
+   d+=(x===0?"M":"L")+x.toFixed(1)+" "+y.toFixed(1)+" ";
+ }
+ return d;
+}
+function printLeadSvg(i){
+ return `<svg viewBox="0 0 260 76" preserveAspectRatio="none" aria-label="Lead ${leadNames[i]}"><path d="${printLeadPath(i)}" fill="none" stroke="#202a30" stroke-width="1.65" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function drawLeads(){
+ const layout=[["I",0],["aVR",3],["V1",6],["V4",9],
+               ["II",1],["aVL",4],["V2",7],["V5",10],
+               ["III",2],["aVF",5],["V3",8],["V6",11]];
+ $("leads").innerHTML=`<div class="ecg-print" id="ecgPrint">
+  <div class="print-meta"><b>GO MEDICOS · ECG LEARNING LAB</b><span>${current}</span><span>25 mm/s · 10 mm/mV · Teaching illustration</span></div>
+  <div class="print-grid">${layout.map(([name,i])=>`<button type="button" class="print-lead ${i===selectedLead?"chosen":""}" data-lead="${i}" aria-label="Select lead ${name}"><b>${name}</b>${printLeadSvg(i)}</button>`).join("")}</div>
+  <div class="long-lead"><b>II · Rhythm strip</b><svg viewBox="0 0 1040 86" preserveAspectRatio="none"><path d="${printLeadPath(1,10,1040,86)}" fill="none" stroke="#202a30" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg></div>
+  <div class="print-foot"><span>Selected condition: ${current}</span><span>Illustrative ECG only · Not for clinical diagnosis</span></div>
+ </div>`;
+ $("leads").querySelectorAll("[data-lead]").forEach(b=>b.addEventListener("click",()=>chooseLead(Number(b.dataset.lead))));
+}
+
+function moveImpulse(){
+ if(!activeImpulseTracks.length)return;
+ activeImpulseTracks.forEach((t,i)=>{
+  const path=$("activeTrack"+i),dot=$("activeDot"+i),halo=$("activeHalo"+i);if(!path||!dot||!halo)return;
+  const len=path.getTotalLength(),f=((phase*1.45*t.speed-t.offset)%1+1)%1;
+  const pt=path.getPointAtLength(len*f);
+  [dot,halo].forEach(el=>{el.setAttribute("cx",pt.x);el.setAttribute("cy",pt.y)});
+  const nodes=[["sanode","saHalo",179,169],["avnode","avHalo",253,194],["hisnode","hisHalo",261,250]];
+  nodes.forEach(([nid,hid,nx,ny])=>{
+   const nd=$(nid),hl=$(hid),near=Math.hypot(pt.x-nx,pt.y-ny)<19;
+   if(hl && near){hl.classList.add("firing");}
+   else if(hl){hl.classList.remove("firing");}
+   if(nd && near && !["blocked","suppressed","bypassed","inactive"].includes(nd.getAttribute("class").split(" ").pop())) nd.classList.add("firing");
+   else if(nd) nd.classList.remove("firing");
+  });
+ });
+}
+$("filters").innerHTML=Object.keys(groups).map((g,i)=>`<button ${i===0?'class="active"':''} data-g="${g}">${g}</button>`).join("")+`<button data-g="All">All</button>`;
+$("filters").addEventListener("click",e=>{if(e.target.dataset.g){let g=e.target.dataset.g;document.querySelectorAll("#filters button").forEach(b=>b.classList.toggle("active",b===e.target));$("conditions").innerHTML="";let arr=g==="All"?Object.entries(groups):[[g,groups[g]]];arr.forEach(([name,items])=>{let l=document.createElement("div");l.style.width="100%";l.innerHTML='<div class="muted" style="font-size:12px;margin:8px 0;font-weight:700">'+name+'</div>';let r=document.createElement("div");r.className="conditions";items.forEach(x=>{let b=document.createElement("button");b.textContent=x;b.className=x===current?"selected":"";b.onclick=()=>select(x);r.append(b)});l.append(r);$("conditions").append(l)})}});
+$("search").addEventListener("input",e=>drawConditions(e.target.value));
+$("play").onclick=()=>{running=!running;$("play").textContent=running?"Ⅱ Pause":"▶ Play";$("status").textContent=running?"Running":"Paused"};
+[["speedSlow",.5],["speedNormal",1],["speedFast",2]].forEach(([id,s])=>$(id).onclick=()=>{speed=s;["speedSlow","speedNormal","speedFast"].forEach(k=>$(k).classList.toggle("active",k===id))});
+$("beatBtn").onclick=()=>{beatSound=!beatSound;$("beatBtn").textContent=beatSound?"♫ Beat sound: On":"♫ Beat sound";if(beatSound)playBeat()};
+
+drawConditions();drawLeadControls();select(current);updateConduction();animate();
+</script>
+<script>
+const appPages=["homePage","ecgPage","anatomyPage","physiologyPage","clinicalPage","mcqPage","soundsPage","radiologyPage","materialsPage","murmurPage","abgPage","inguinalPage","usgPage","threeDPage"];
+function openPage(id){appPages.forEach(x=>{const e=document.getElementById(x);if(e)e.style.display=x===id?(x==="ecgPage"?"block":"block"):"none"});document.getElementById("siteMenu").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});if(id==="ecgPage"){if(typeof select==="function")select(current||"Normal sinus rhythm")}}
+function goHome(){openPage("homePage")}
+function toggleMenu(){document.getElementById("siteMenu").classList.toggle("show")}
+const anatomyData=[
+["Heart","The heart is a muscular, four-chambered organ. The right side receives deoxygenated blood and sends it to the lungs. The left side receives oxygenated blood and pumps it to the body. Four valves maintain one-way flow.","🫀","Right atrium → right ventricle → lungs → left atrium → left ventricle → aorta."],
+["Lungs","The lungs are paired organs for gas exchange. Air reaches the alveoli through the conducting airways. Oxygen diffuses into pulmonary capillary blood while carbon dioxide diffuses into alveolar air.","🫁","Trachea → bronchi → bronchioles → alveolar ducts → alveoli."],
+["Brain","The brain coordinates sensation, movement, cognition, memory and autonomic functions. The cerebrum, cerebellum and brainstem have specialised roles.","🧠","Cerebrum: higher functions; cerebellum: coordination; brainstem: vital autonomic functions."],
+["Kidney","The kidneys regulate fluid, electrolytes and acid-base balance, remove metabolic waste and contribute to blood pressure regulation. The nephron is the functional unit.","🫘","Glomerulus filters plasma; tubules reabsorb needed substances and secrete selected wastes."],
+["Liver","The liver processes nutrients, produces many plasma proteins and bile, stores glycogen and metabolises drugs and toxins.","🟤","Blood from the gut reaches the liver through the portal circulation for processing."],
+["Digestive system","The digestive tract breaks food into absorbable molecules. Accessory organs such as the liver, gallbladder and pancreas support digestion.","🥗","Mouth → oesophagus → stomach → small intestine → large intestine → rectum."]
+];
+function anatomyDraw(name){let svg=`<svg viewBox="0 0 420 330" role="img" aria-label="${name} teaching illustration">`;
+if(name==="Heart"){svg+=`<path d="M210 282 C85 210 90 90 170 82 C210 78 225 108 230 122 C260 64 354 86 348 166 C344 220 280 270 210 282Z" fill="#dc8190" stroke="#91475b" stroke-width="5"/><path d="M211 126 Q180 160 202 260 M230 127 Q270 160 245 260" stroke="#fff0e9" stroke-width="9" fill="none"/><path d="M162 80 Q140 30 170 20 M268 88 Q275 35 310 26" stroke="#bd5668" stroke-width="22" fill="none" stroke-linecap="round"/>`;}
+else if(name==="Lungs"){svg+=`<path d="M207 35 L207 135 M207 110 L145 165 M207 110 L270 165" stroke="#9c6975" stroke-width="16" fill="none"/><path d="M180 95 C105 70 55 160 70 270 Q100 315 182 270Z M235 95 C310 70 360 160 345 270 Q315 315 233 270Z" fill="#e99eaa" stroke="#a75f70" stroke-width="4"/>`;}
+else if(name==="Brain"){svg+=`<path d="M205 55 C140 20 70 65 90 130 C45 170 90 240 145 235 C170 290 230 290 250 245 C320 260 365 200 325 155 C355 90 280 40 235 65Z" fill="#e9a4b0" stroke="#9c6170" stroke-width="4"/><path d="M205 55 Q175 100 210 145 Q175 190 205 250 M125 100 Q175 120 145 165 M270 85 Q230 125 285 150" fill="none" stroke="#b76d7e" stroke-width="5"/>`;}
+else if(name==="Kidney"){svg+=`<path d="M170 45 C65 35 65 160 115 235 C155 290 220 260 220 200 C220 160 190 150 205 120 C220 85 205 55 170 45Z M250 45 C355 35 355 160 305 235 C265 290 200 260 200 200 C200 160 230 150 215 120 C200 85 215 55 250 45Z" fill="#a95b65" stroke="#713c49" stroke-width="4"/>`;}
+else if(name==="Liver"){svg+=`<path d="M65 120 Q130 40 270 75 Q360 90 360 155 Q320 220 220 210 Q145 245 70 190Z" fill="#9d4d47" stroke="#633b3c" stroke-width="5"/><path d="M235 80 Q215 140 220 210" stroke="#dca09a" stroke-width="5" fill="none"/>`;}
+else{svg+=`<path d="M145 50 Q80 90 135 140 Q190 175 130 220 Q80 265 155 285 M275 50 Q340 90 285 140 Q230 175 290 220 Q340 265 265 285" stroke="#b87864" stroke-width="18" fill="none" stroke-linecap="round"/>`;}
+svg+=`<text x="210" y="318" text-anchor="middle" font-size="16" fill="#28424b" font-weight="700">${name}</text></svg>`;return svg}
+function showAnatomy(i){const d=anatomyData[i];document.getElementById("anatomyTitle").textContent=d[0];document.getElementById("anatomySub").textContent=d[0]+" · Structure and function";document.getElementById("anatomyVisual").innerHTML=anatomyDraw(d[0]);document.getElementById("anatomyText").innerHTML=`<p>${d[1]}</p><h3>Key pathway / organisation</h3><p>${d[3]}</p><h3>Learning focus</h3><p>Identify the major structures, understand their relationships and connect normal structure with normal function.</p>`}
+function initAnatomy(){const box=document.getElementById("anatomyTopics");box.innerHTML=anatomyData.map((d,i)=>`<button onclick="showAnatomy(${i})">${d[2]} ${d[0]}</button>`).join("");showAnatomy(0)}
+const phases=[["Ventricular filling","The ventricles relax. Blood flows from atria into ventricles through the open AV valves. The semilunar valves remain closed.","Mitral and tricuspid open; aortic and pulmonary closed.","Filling"],["Atrial systole","Atrial contraction tops up ventricular filling. The P wave represents atrial depolarisation.","AV valves open; semilunar valves closed.","Atrial systole"],["Isovolumetric contraction","Ventricular pressure rises after QRS activation. All four valves are briefly closed while volume remains constant.","All valves closed.","Contraction"],["Ventricular ejection","Ventricular pressure exceeds arterial pressure and blood is ejected into the aorta and pulmonary artery.","Aortic and pulmonary open; AV valves closed.","Ejection"],["Isovolumetric relaxation","The ventricles relax after repolarisation. Semilunar valves close, producing S2, before AV valves open again.","All valves briefly closed.","Relaxation"]];
+function showPhase(i){const d=phases[i];document.getElementById("phaseTitle").textContent=d[0];document.getElementById("phaseText").textContent=d[1];document.getElementById("valveState").textContent=d[2];document.getElementById("cycleVisual").className="cycle-visual "+([1,2,3].includes(i)?"contract":"");document.getElementById("phaseControls").querySelectorAll("button").forEach((b,j)=>b.classList.toggle("active",i===j))}
+function initPhys(){document.getElementById("phaseControls").innerHTML=phases.map((p,i)=>`<button onclick="showPhase(${i})">${i+1}. ${p[3]}</button>`).join("");showPhase(0);const calc=()=>{let h=+document.getElementById("hrRange").value,v=+document.getElementById("svRange").value;document.getElementById("hrVal").textContent=h;document.getElementById("svVal").textContent=v;document.getElementById("coVal").textContent=(h*v/1000).toFixed(2)+" L/min"};document.getElementById("hrRange").oninput=calc;document.getElementById("svRange").oninput=calc;calc()}
+const cases=[
+{title:"Chest discomfort",story:"A 54-year-old patient reports central chest pressure with sweating. The patient is alert. Vital signs and a 12-lead ECG should be obtained promptly in a real clinical setting.",q:"What is the most appropriate initial approach?",opts:["Assess ABCs, vital signs and obtain an urgent 12-lead ECG","Assume acidity and discharge","Wait several hours before assessment"],correct:0,why:"Potential acute coronary syndrome requires prompt assessment, vital signs, ECG and appropriate escalation. Do not delay evaluation."},
+{title:"Acute breathlessness",story:"A 68-year-old patient presents with sudden breathlessness. Oxygen saturation is low and the patient is using accessory muscles.",q:"What should be prioritised?",opts:["Immediate ABC assessment, monitor and urgent senior/emergency support","Only prescribe cough syrup","Ask the patient to walk"],correct:0,why:"Respiratory distress is time-critical. Stabilisation, monitoring and escalation come before detailed non-urgent testing."},
+{title:"Fever with confusion",story:"A 72-year-old patient has fever, confusion and fast breathing. Blood pressure is lower than usual.",q:"What should raise concern?",opts:["Possible sepsis with organ dysfunction","Simple viral cold only","No concern if fever is present"],correct:0,why:"Infection with altered mental status and circulatory or respiratory abnormalities requires urgent sepsis assessment and local protocol-based management."},
+{title:"Unilateral leg swelling",story:"A patient reports new unilateral calf swelling and pain after prolonged immobility.",q:"Which diagnosis should be considered?",opts:["Deep vein thrombosis","Migraine","Otitis media"],correct:0,why:"Unilateral swelling and risk factors raise suspicion for DVT. Clinical probability assessment and appropriate testing are required."},
+{title:"Wheeze and cough",story:"A patient with a history of obstructive airway disease presents with wheeze and increased work of breathing.",q:"Which assessment is important first?",opts:["Airway, breathing, oxygenation and severity assessment","Ignore respiratory rate","Only check temperature"],correct:0,why:"Assess severity and oxygenation promptly; treatment and escalation should follow the patient's clinical status and local guidance."}
+];let caseIndex=0;
+function showCase(){let c=cases[caseIndex];document.getElementById("caseTitle").textContent=`Case ${caseIndex+1} · ${c.title}`;document.getElementById("caseStory").textContent=c.story;document.getElementById("caseQuestion").textContent=c.q;document.getElementById("caseOptions").innerHTML=c.opts.map((o,i)=>`<button onclick="answerCase(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join("");document.getElementById("caseFeedback").style.display="none";document.getElementById("caseFeedback").textContent="";document.getElementById("nextCase").textContent=caseIndex===cases.length-1?"Restart cases ↻":"Next case →"}
+function answerCase(i){let c=cases[caseIndex],buttons=document.getElementById("caseOptions").querySelectorAll("button");buttons.forEach((b,j)=>{b.disabled=true;if(j===c.correct)b.classList.add("correct");else if(j===i)b.classList.add("incorrect")});let f=document.getElementById("caseFeedback");f.style.display="block";f.textContent=(i===c.correct?"Correct. ":"Review. ")+c.why}
+function initCases(){document.getElementById("caseChoices").innerHTML=cases.map((c,i)=>`<button onclick="caseIndex=${i};showCase()">Case ${i+1}</button>`).join("");document.getElementById("nextCase").onclick=()=>{caseIndex=(caseIndex+1)%cases.length;showCase()};showCase()}
+const quiz=[
+["Which structure normally initiates the cardiac electrical impulse?",["AV node","SA node","Bundle of His","Purkinje fibres"],1,"The SA node is the normal pacemaker and initiates sinus rhythm."],
+["Which ECG wave represents ventricular depolarisation?",["P wave","QRS complex","T wave","U wave"],1,"The QRS complex represents ventricular depolarisation."],
+["Which valve lies between the left atrium and left ventricle?",["Tricuspid","Pulmonary","Mitral","Aortic"],2,"The mitral valve separates the left atrium and left ventricle."],
+["What is the functional unit of the kidney?",["Alveolus","Neuron","Nephron","Lobule"],2,"The nephron performs filtration and tubular processing."],
+["Which gas diffuses from alveoli into pulmonary capillary blood?",["Carbon dioxide","Oxygen","Nitrogen","Hydrogen"],1,"Oxygen diffuses down its partial-pressure gradient into blood."],
+["Which heart sound is mainly associated with closure of AV valves?",["S1","S2","S3 only","S4 only"],0,"S1 is associated with mitral and tricuspid valve closure."],
+["What does a narrow QRS generally indicate?",["Rapid ventricular activation through usual pathways","No ventricular activity","Atrial standstill","Always myocardial infarction"],0,"A narrow QRS usually indicates ventricular activation through the His–Purkinje system."],
+["Which chamber pumps blood into the systemic circulation?",["Right atrium","Right ventricle","Left atrium","Left ventricle"],3,"The left ventricle ejects blood into the aorta."],
+["What is the approximate normal adult resting respiratory rate?",["2–4/min","12–20/min","35–45/min","50–60/min"],1,"A commonly used adult resting reference range is about 12–20 breaths per minute."],
+["Which organ produces bile?",["Pancreas","Liver","Spleen","Kidney"],1,"The liver produces bile; the gallbladder stores and concentrates it."]
+];let qi=0,score=0,answered=false;
+function showQuiz(){let q=quiz[qi];document.getElementById("quizProgress").textContent=`Question ${qi+1} of ${quiz.length}`;document.getElementById("quizBar").style.width=((qi+1)/quiz.length*100)+"%";document.getElementById("quizQuestion").textContent=q[0];document.getElementById("quizOptions").innerHTML=q[1].map((o,i)=>`<button onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join("");document.getElementById("quizFeedback").style.display="none";document.getElementById("quizScore").textContent=`Score: ${score}/${quiz.length}`;answered=false;document.getElementById("quizNext").textContent=qi===quiz.length-1?"See result":"Next question →"}
+function answerQuiz(i){if(answered)return;answered=true;let q=quiz[qi],bs=document.getElementById("quizOptions").querySelectorAll("button");bs.forEach((b,j)=>{b.disabled=true;if(j===q[2])b.classList.add("correct");else if(j===i)b.classList.add("incorrect")});if(i===q[2])score++;let f=document.getElementById("quizFeedback");f.style.display="block";f.textContent=(i===q[2]?"Correct! ":"Not quite. ")+q[3];document.getElementById("quizScore").textContent=`Score: ${score}/${quiz.length}`}
+function initQuiz(){document.getElementById("quizNext").onclick=()=>{if(qi===quiz.length-1){document.getElementById("quizQuestion").textContent=`Quiz complete — your score is ${score}/${quiz.length}.`;document.getElementById("quizOptions").innerHTML="";document.getElementById("quizFeedback").style.display="block";document.getElementById("quizFeedback").textContent="Use Restart quiz to practise again.";return}qi++;showQuiz()};document.getElementById("quizRestart").onclick=()=>{qi=0;score=0;showQuiz()};showQuiz()}
+const heartSounds=[["Normal S1–S2","S1 is associated with mitral and tricuspid valve closure. S2 is associated with aortic and pulmonary valve closure.","normal"],["Systolic murmur","A murmur during systole occurs between S1 and S2. Timing alone does not identify its cause.","systolic"],["Diastolic murmur","A murmur during diastole occurs after S2 and before the next S1. Clinical assessment is needed to identify the cause.","diastolic"],["Tachycardia","At a faster heart rate, the interval between repeated heart sound cycles becomes shorter.","fast"]];
+const lungSounds=[["Vesicular","Soft, low-pitched sound over most peripheral lung fields; inspiration is longer than expiration.","soft"],["Wheeze","A continuous musical sound, commonly associated with narrowed airways.","wheeze"],["Crackles","Discontinuous popping sounds that may occur when small airways or alveoli open.","crackle"],["Stridor","A harsh, high-pitched sound, usually louder during inspiration; may indicate upper airway narrowing.","stridor"]];
+let selectedHeart=0,selectedLung=0,audioContext=null;
+function initSoundChoices(){document.getElementById("heartSoundChoices").innerHTML=heartSounds.map((d,i)=>`<button onclick="chooseHeart(${i})">${d[0]}</button>`).join("");document.getElementById("lungSoundChoices").innerHTML=lungSounds.map((d,i)=>`<button onclick="chooseLung(${i})">${d[0]}</button>`).join("");chooseHeart(0);chooseLung(0);document.getElementById("playHeartSound").onclick=()=>playDemoSound("heart");document.getElementById("playLungSound").onclick=()=>playDemoSound("lung")}
+function chooseHeart(i){selectedHeart=i;document.getElementById("heartSoundTitle").textContent=heartSounds[i][0];document.getElementById("heartSoundInfo").textContent=heartSounds[i][1];document.getElementById("heartSoundChoices").querySelectorAll("button").forEach((b,j)=>b.classList.toggle("active",i===j))}
+function chooseLung(i){selectedLung=i;document.getElementById("lungSoundTitle").textContent=lungSounds[i][0];document.getElementById("lungSoundInfo").textContent=lungSounds[i][1];document.getElementById("lungSoundChoices").querySelectorAll("button").forEach((b,j)=>b.classList.toggle("active",i===j))}
+function tone(freq,duration,gain=0.12,type="sine",delay=0){let o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioContext.destination);o.start(t);o.stop(t+duration+.02)}
+function noise(duration,gain,filterFreq,delay=0){let n=Math.floor(audioContext.sampleRate*duration),buf=audioContext.createBuffer(1,n,audioContext.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/n*5);let src=audioContext.createBufferSource(),f=audioContext.createBiquadFilter(),g=audioContext.createGain(),t=audioContext.currentTime+delay;src.buffer=buf;f.type="bandpass";f.frequency.value=filterFreq;g.gain.value=gain;src.connect(f);f.connect(g);g.connect(audioContext.destination);src.start(t)}
+function playDemoSound(kind){audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==="suspended")audioContext.resume();if(kind==="heart"){let typ=heartSounds[selectedHeart][2];if(typ==="normal"||typ==="fast"){tone(62,.13,.22,"sine");tone(52,.12,.18,"sine",.32);if(typ==="fast"){tone(62,.13,.22,"sine",.58);tone(52,.12,.18,"sine",.82)}}else{tone(62,.13,.2,"sine");noise(.45,.12,typ==="systolic"?420:680,.18);tone(52,.12,.18,"sine",.72)}}else{let typ=lungSounds[selectedLung][2];if(typ==="soft"){noise(.85,.08,500);noise(.55,.045,420,.9)}else if(typ==="wheeze"){tone(650,.75,.045,"sawtooth");tone(730,.7,.035,"sawtooth",.8)}else if(typ==="crackle"){for(let i=0;i<8;i++)noise(.035,.18,1200,i*.13)}else{tone(900,.65,.08,"sawtooth");tone(1050,.55,.07,"sawtooth",.7)}}}
+const xrayTopics=[["ABCDE approach","Review image quality and patient details first. Then assess Airway, Breathing, Circulation, Disability/diaphragm and Everything else. Compare with prior imaging when available."],["Cardiac silhouette","Assess heart size in a properly acquired PA chest radiograph. AP portable films can magnify the cardiac silhouette, so projection matters."],["Lung fields","Compare both lungs from apices to bases. Look for focal opacity, interstitial change, hyperinflation, collapse or pleural abnormality."],["Pleura and costophrenic angles","Look for pleural lines, fluid layering and blunting of the costophrenic angles. Correlate with symptoms and other imaging."],["Bones and soft tissues","Review ribs, clavicles, shoulders and visible spine for alignment, fractures or focal lesions; inspect soft tissues and devices."]];
+function initXray(){document.getElementById("xrayTopics").innerHTML=xrayTopics.map((d,i)=>`<button onclick="showXray(${i})">${d[0]}</button>`).join("");showXray(0)}
+function showXray(i){document.getElementById("xrayTitle").textContent=xrayTopics[i][0];document.getElementById("xrayText").innerHTML=`<p>${xrayTopics[i][1]}</p><h3>Learning reminder</h3><p>Interpret imaging in clinical context. Check patient identity, view, positioning, exposure and comparison studies. A teaching page cannot replace formal radiology review.</p>`;document.getElementById("xrayVisual").innerHTML=`<svg viewBox="0 0 360 300"><rect x="30" y="10" width="300" height="280" rx="12" fill="#172b3a"/><path d="M180 38 V260 M180 60 Q90 40 70 105 L80 235 Q115 275 165 235 M180 60 Q270 40 290 105 L280 235 Q245 275 195 235" fill="#b9d5df" stroke="#e8f3f4" stroke-width="4"/><path d="M180 60 Q145 105 155 180 Q165 230 180 245 Q195 230 205 180 Q215 105 180 60Z" fill="#263c4d"/><path d="M180 20 V260 M75 80 L285 80 M68 120 L292 120 M70 160 L290 160 M80 200 L280 200" stroke="#d8e6e9" stroke-opacity=".25" stroke-width="2"/></svg>`}
+const notes=[
+["Cardiac anatomy","The heart has four chambers: right atrium, right ventricle, left atrium and left ventricle. The tricuspid, pulmonary, mitral and aortic valves support one-way blood flow."],
+["Cardiac conduction","The usual sequence is SA node → atrial myocardium → AV node → Bundle of His → right and left bundle branches → Purkinje fibres."],
+["ECG basics","P wave: atrial depolarisation. QRS complex: ventricular depolarisation. T wave: ventricular repolarisation. Always assess rate, rhythm, axis, intervals and ST-T changes systematically."],
+["Respiratory system","Ventilation moves air; diffusion exchanges gases across the alveolar-capillary membrane; perfusion delivers blood to the gas-exchange surface."],
+["Shock overview","Shock is inadequate tissue perfusion. Assess airway, breathing, circulation, mental status, skin perfusion, urine output and trends; escalate urgently and follow local protocols."],
+["Hypovolaemic shock","Common causes include haemorrhage and fluid loss. Early recognition includes tachycardia, cool peripheries, delayed capillary refill and altered mentation; blood pressure may initially be maintained."],
+["Renal physiology","The nephron filters plasma at the glomerulus and modifies filtrate through tubular reabsorption and secretion. Kidneys regulate water, electrolytes and acid-base balance."],
+["Heart sounds","S1 is associated with AV valve closure; S2 with semilunar valve closure. Murmurs are described by timing, location, radiation, pitch and character."],
+["Blood pressure","Blood pressure reflects cardiac output and systemic vascular resistance. Accurate measurement requires appropriate cuff size, positioning and repeat readings when indicated."]
+];
+function renderNotes(q=""){let list=document.getElementById("notesList");list.innerHTML=notes.filter(n=>(n[0]+" "+n[1]).toLowerCase().includes(q.toLowerCase())).map(n=>`<details class="note-item"><summary>${n[0]}</summary><p>${n[1]}</p></details>`).join("")||"<p>No matching notes found.</p>"}
+function initMaterials(){document.getElementById("notesSearch").oninput=e=>renderNotes(e.target.value);renderNotes()}
+document.addEventListener("DOMContentLoaded",()=>{initAnatomy();initPhys();initCases();initQuiz();initSoundChoices();initXray();initMaterials();goHome()});
+</script>
+<script>
+const murmurData=[
+["Aortic stenosis","Ejection systolic, crescendo–decrescendo; classically radiates to carotids.","Best heard at right 2nd intercostal space; diaphragm. Often harsh, may have a slow-rising pulse and narrow pulse pressure in significant disease.","Narrowed aortic valve causes turbulent systolic ejection from LV to aorta. Severity cannot be determined from sound alone."],
+["Mitral regurgitation","Holosystolic (pansystolic), often high-pitched and blowing.","Apex; radiates toward left axilla. Use diaphragm; left lateral position may help.","Backflow from LV to LA during systole. Causes include degenerative valve disease, ischaemia and LV dilatation."],
+["Mitral stenosis","Low-pitched mid-diastolic rumble; may have opening snap.","Apex with bell, patient in left lateral position.","Obstructed flow from LA to LV; often associated with rheumatic valve disease. Loud S1/opening snap may be present."],
+["Aortic regurgitation","Early diastolic, decrescendo, high-pitched blowing.","Left sternal border; diaphragm with patient sitting forward at end-expiration.","Aortic valve incompetence causes diastolic backflow into LV. Assess pulse pressure and signs of volume overload."],
+["Tricuspid regurgitation","Holosystolic murmur, often louder on inspiration (Carvallo sign).","Left lower sternal border; inspiration may augment intensity.","Systolic backflow from RV to RA; may be functional due to RV or annular dilatation."]
+];
+function initMurmur(){const c=document.getElementById('murmurChoices');c.innerHTML=murmurData.map((d,i)=>`<button onclick="showMurmur(${i})">${d[0]}</button>`).join('');showMurmur(0);document.getElementById('murmurPlay').onclick=()=>tonePattern('murmur')}
+function showMurmur(i){let d=murmurData[i];document.getElementById('murmurName').textContent=d[0];document.getElementById('murmurTiming').textContent=d[1];document.getElementById('murmurSite').textContent=d[2];document.getElementById('murmurDetails').innerHTML=`<p>${d[3]}</p><h3>How to describe a murmur</h3><ul><li>Timing in relation to S1 and S2</li><li>Site of maximal intensity and radiation</li><li>Pitch, quality, intensity (grade I–VI), shape</li><li>Effect of posture, respiration and manoeuvres</li><li>Associated symptoms, pulse, JVP and signs of heart failure</li></ul><p><b>Clinical note:</b> Confirm suspected structural disease with appropriate clinical assessment and echocardiography.</p>`}
+function initABG(){document.getElementById('abgCalc').onclick=()=>{let p=+document.getElementById('abgPH').value,c=+document.getElementById('abgCO2').value,h=+document.getElementById('abgHCO3').value,o=+document.getElementById('abgO2').value;if(!p||!c||!h||p<6.5||p>8){abgResult.textContent='Please enter plausible numeric pH, PaCO₂ and HCO₃⁻ values.';return}let acid=p<7.35,alk=p>7.45,primary='Near-normal pH; inspect for mixed disorder or compensated process.';if(acid)primary=c>45?'Acidemia with raised PaCO₂: respiratory acidosis pattern.':h<22?'Acidemia with low HCO₃⁻: metabolic acidosis pattern.':'Acidemia; values do not show a simple single primary process.';if(alk)primary=c<35?'Alkalemia with low PaCO₂: respiratory alkalosis pattern.':h>26?'Alkalemia with raised HCO₃⁻: metabolic alkalosis pattern.':'Alkalemia; values do not show a simple single primary process.';let oxy=o?`PaO₂ ${o} mmHg: interpret oxygenation with age, FiO₂, altitude and clinical context.`:'PaO₂ not entered.';abgResult.innerHTML=`<b>${primary}</b><p>pH: ${p.toFixed(2)} · PaCO₂: ${c} mmHg · HCO₃⁻: ${h} mmol/L</p><p>${oxy}</p><p>Next: calculate expected compensation and anion gap where indicated; evaluate for mixed disorders. This basic tool does not calculate compensation.</p>`}}
+const inguinalData=[["Anterior wall","Mainly external oblique aponeurosis; reinforced laterally by internal oblique.","Forms the anterior boundary of the canal."],["Posterior wall","Mainly transversalis fascia; reinforced medially by the conjoint tendon in many descriptions.","Weakness may contribute to direct inguinal hernia."],["Roof","Arching fibres of internal oblique and transversus abdominis.","Forms the superior boundary."],["Floor","Inguinal ligament; lacunar ligament medially.","Forms the inferior boundary."],["Contents","Spermatic cord in males or round ligament in females; ilioinguinal nerve traverses part of the canal.","Ilioinguinal nerve does not enter through the deep ring."],["Indirect hernia","Enters the deep inguinal ring, lateral to inferior epigastric vessels; may travel through the canal.","Often congenital association with a patent processus vaginalis; can extend into scrotum."],["Direct hernia","Pushes through a weakness in the posterior wall, medial to inferior epigastric vessels, in Hesselbach triangle.","Usually acquired; does not enter via the deep ring. These are general patterns, not a self-diagnosis."]
+];
+function initInguinal(){document.getElementById('inguinalChoices').innerHTML=inguinalData.map((d,i)=>`<button onclick="showInguinal(${i})">${d[0]}</button>`).join('');showInguinal(0)}
+function showInguinal(i){let d=inguinalData[i];inguinalTitle.textContent=d[0];inguinalInfo.innerHTML=`<p>${d[1]}</p><p>${d[2]}</p><h3>Important orientation</h3><p>Hesselbach triangle boundaries: rectus abdominis (medial), inferior epigastric vessels (lateral), and inguinal ligament (inferior). Use a proper anatomical atlas or supervised dissection for three-dimensional spatial relationships.</p>`}
+const usgData=[["Normal liver overview","The liver is assessed for size, contour, echotexture and focal lesions. Compare echogenicity with the right kidney when appropriate. A normal appearance does not exclude all disease."],["Portal vein","The portal vein is identified at the porta hepatis; its walls are often echogenic. Assess calibre and flow with Doppler when clinically indicated."],["Hepatic veins","Hepatic veins drain toward the inferior vena cava. Their course and confluence help orient the liver on ultrasound."],["Biliary system","Assess intrahepatic ducts, common hepatic duct and common bile duct where visible. Duct calibre must be interpreted with age, prior surgery and clinical context."],["Fatty liver pattern","Increased hepatic echogenicity and reduced penetration may suggest steatosis, but ultrasound has limitations and cannot reliably quantify all grades or exclude fibrosis."],["Focal lesion approach","Document location, size, margins, echogenicity, posterior features and vascularity. A focal lesion requires clinical correlation and sometimes contrast imaging or specialist review."]];
+function initUSG(){document.getElementById('usgChoices').innerHTML=usgData.map((d,i)=>`<button onclick="showUSG(${i})">${d[0]}</button>`).join('');showUSG(0)}
+function showUSG(i){usgTitle.textContent=usgData[i][0];usgInfo.innerHTML=`<p>${usgData[i][1]}</p><h3>Systematic scan checklist</h3><ul><li>Patient identity, indication and relevant history</li><li>Right and left lobes, liver edge and surface</li><li>Portal and hepatic veins; IVC where visible</li><li>Gallbladder and biliary tree</li><li>Focal lesions, ascites and adjacent structures</li><li>Save representative labelled images and measurements per local protocol</li></ul>`}
+function tonePattern(kind){try{let C=window.AudioContext||window.webkitAudioContext;if(!C)return;let a=new C(),t=a.currentTime;[0,.28,.56,.84].forEach((v,i)=>{let o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=kind==='murmur'?130+(i%2)*45:90;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.001,t+v);g.gain.linearRampToValueAtTime(.12,t+v+.04);g.gain.exponentialRampToValueAtTime(.001,t+v+.2);o.start(t+v);o.stop(t+v+.22)});setTimeout(()=>a.close(),1500)}catch(e){}}
+document.addEventListener('DOMContentLoaded',()=>{initMurmur();initABG();initInguinal();initUSG()});
+</script><script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let scene,camera,renderer,root,active='heart',drag=false,px=0,py=0,pickables=[],ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+
+const info={
+ heart:[['Right atrium','Receives systemic venous blood from the superior and inferior venae cavae and coronary sinus.'],['Left atrium','Receives oxygenated blood from the four pulmonary veins.'],['Right ventricle','Pumps deoxygenated blood through the pulmonary valve into the pulmonary trunk.'],['Left ventricle','Thick-walled chamber that pumps blood through the aortic valve into systemic circulation.'],['Aorta','The aortic root and ascending aorta carry blood from the left ventricle.'],['Pulmonary trunk','Carries blood from the right ventricle and divides into right and left pulmonary arteries.'],['Interventricular septum','Separates the right and left ventricles; contains muscular and membranous portions.']],
+ lungs:[['Right lung','Has three lobes: superior, middle and inferior, separated by horizontal and oblique fissures.'],['Left lung','Has two lobes: superior and inferior, with a cardiac notch and lingula.'],['Trachea','Conducting airway supported by C-shaped cartilaginous rings; divides at the carina.'],['Right main bronchus','Shorter, wider and more vertical than the left main bronchus.'],['Left main bronchus','Passes inferolaterally to the left lung and divides into lobar bronchi.'],['Diaphragm','Dome-shaped muscle forming the principal muscle of quiet inspiration.']],
+ kidney:[['Renal cortex','Outer renal region containing glomeruli and convoluted tubules.'],['Renal medulla','Inner region arranged into renal pyramids containing loops of Henle and collecting ducts.'],['Renal pyramids','Cone-shaped medullary structures that drain toward renal papillae.'],['Renal pelvis','Funnel-shaped collecting region continuous with the ureter.'],['Ureter','Muscular tube that propels urine to the urinary bladder by peristalsis.'],['Renal hilum','Medial entry/exit region for renal vessels, nerves and renal pelvis.']],
+ brain:[['Cerebrum','Largest brain region; supports conscious sensation, voluntary movement, language, memory and higher cognition.'],['Frontal lobe','Involved in executive function, behaviour, speech production and voluntary motor control.'],['Parietal lobe','Processes somatic sensation and contributes to spatial awareness.'],['Temporal lobe','Important for hearing, language comprehension and memory.'],['Occipital lobe','Contains primary visual cortex and visual association areas.'],['Cerebellum','Coordinates movement, balance, posture and motor learning.'],['Brainstem','Midbrain, pons and medulla; contains vital pathways and autonomic centres.']],
+ liver:[['Right lobe','Largest anatomical lobe, occupying much of the right upper abdomen.'],['Left lobe','Smaller lobe extending across the midline.'],['Caudate lobe','Posterior lobe with close relationship to the inferior vena cava.'],['Quadrate lobe','Inferior surface region near the gallbladder fossa.'],['Hepatic artery','Supplies oxygenated blood to the liver.'],['Portal vein','Carries nutrient-rich blood from the gastrointestinal tract and spleen.'],['Hepatic veins','Drain the liver into the inferior vena cava.']]
+};
+function mat(color,roughness=.58){return new THREE.MeshStandardMaterial({color,roughness,metalness:.02})}
+function mesh(geo,color,name){let m=new THREE.Mesh(geo,mat(color));m.name=name;root.add(m);pickables.push(m);return m}
+function blob(x,y,z,sx,sy,sz,color,name){let m=mesh(new THREE.SphereGeometry(1,40,32),color,name);m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m}
+function tube(points,r,color,name){let c=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(c,48,r,14,false),color,name)}
+function heartShape(){
+ const sh=new THREE.Shape();sh.moveTo(0,-.9);sh.bezierCurveTo(-.3,-.55,-1.15,.15,-.95,.85);sh.bezierCurveTo(-.78,1.45,-.12,1.48,0,.92);sh.bezierCurveTo(.28,1.5,.98,1.38,1.02,.78);sh.bezierCurveTo(1.08,.12,.35,-.55,0,-.9);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:.42,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.12,bevelThickness:.12,curveSegments:24});g.center();return g;
+}
+function build(type){
+ root=new THREE.Group();pickables=[];
+ if(type==='heart'){
+   let body=mesh(heartShape(),0xb93450,'Heart muscle');body.scale.set(.92,1.08,.9);body.rotation.z=-.12;
+   blob(-.48,.53,.34,.38,.42,.28,0xd96575,'Right atrium');
+   blob(.42,.58,.34,.39,.42,.28,0xc94b63,'Left atrium');
+   blob(-.38,-.34,.35,.37,.58,.3,0x8f203d,'Right ventricle');
+   blob(.35,-.4,.38,.43,.67,.32,0xa82a43,'Left ventricle');
+   tube([[-.12,.7,0],[-.18,1.1,0],[-.08,1.5,0],[.18,1.68,0]],.14,0xd9a34b,'Aorta');
+   tube([[.02,.65,-.05],[.05,1.05,-.12],[.32,1.35,-.12]],.12,0x4c9bc7,'Pulmonary trunk');
+   tube([[-.62,.92,-.05],[-.85,1.3,-.05],[-.82,1.55,-.05]],.085,0x4c9bc7,'Superior vena cava');
+   tube([[-.62,-.75,-.05],[-.58,-.35,-.05],[-.48,.1,-.05]],.09,0x4c9bc7,'Inferior vena cava');
+   tube([[-.05,-.1,.55],[.05,-.25,.57],[.02,-.55,.57]],.045,0xf2c6c9,'Interventricular septum');
+ }else if(type==='lungs'){
+   // Bilateral lobed lungs with fissure lines and a central bronchial tree.
+   blob(-.83,.15,0,.57,1.13,.43,0xc96f7d,'Right lung');
+   blob(-.92,.75,.03,.52,.54,.42,0xd98791,'Right lung');
+   blob(-.9,-.62,.03,.54,.57,.42,0xb95c6b,'Right lung');
+   blob(.83,.15,0,.57,1.13,.43,0xc96f7d,'Left lung');
+   blob(.9,.68,.03,.52,.62,.42,0xd98791,'Left lung');
+   blob(.9,-.55,.03,.53,.62,.42,0xb95c6b,'Left lung');
+   tube([[0,1.75,0],[0,1.2,0],[0,.85,0]],.13,0xe6d4a7,'Trachea');
+   tube([[0,.88,0],[-.38,.55,.08],[-.72,.42,.08]],.09,0xe6d4a7,'Right main bronchus');
+   tube([[0,.88,0],[.38,.55,.08],[.72,.42,.08]],.09,0xe6d4a7,'Left main bronchus');
+   tube([[-.9,.25,.44],[-.9,-.05,.45],[-.9,-.32,.44]],.018,0xf6c5c8,'Right oblique fissure');
+   tube([[.88,.28,.44],[.9,-.08,.45],[.9,-.36,.44]],.018,0xf6c5c8,'Left oblique fissure');
+   tube([[-.92,.28,.45],[-.9,.48,.45],[-.85,.66,.44]],.018,0xf6c5c8,'Right horizontal fissure');
+   blob(0,-1.18,0,1.18,.13,.5,0xd7b28a,'Diaphragm');
+ }else if(type==='kidney'){
+   let k=blob(0,.15,0,.72,1.15,.42,0x9d5142,'Renal cortex');k.scale.x=.72;k.rotation.z=-.12;
+   blob(.08,.16,.12,.53,.92,.35,0xc17a5b,'Renal medulla');
+   for(let i=0;i<7;i++){let a=-1.05+i*.35;let x=Math.sin(a)*.38,y=Math.cos(a)*.68;let p=blob(x,y,.38,.13,.22,.12,0xd9a17a,'Renal pyramids');p.rotation.z=-a*.35}
+   blob(.02,-.05,.48,.22,.3,.12,0xe6c45e,'Renal pelvis');
+   tube([[.03,-.22,.45],[.05,-.62,.42],[.08,-1.25,.36]],.085,0xe6c45e,'Ureter');
+   tube([[.78,.25,.05],[.42,.25,.1],[.18,.1,.35]],.08,0xc94e52,'Renal artery');
+   tube([[.78,.05,.02],[.42,.02,.1],[.18,-.08,.35]],.08,0x4e8fc5,'Renal vein');
+ }else if(type==='brain'){
+   blob(0,.2,0,1.12,.88,.68,0xd6a1a0,'Cerebrum');
+   blob(-.58,.42,.05,.56,.62,.62,0xc9878e,'Frontal lobe');
+   blob(.58,.42,.05,.56,.62,.62,0xc9878e,'Frontal lobe');
+   blob(-.62,-.22,.02,.52,.5,.6,0xd99da0,'Temporal lobe');
+   blob(.62,-.22,.02,.52,.5,.6,0xd99da0,'Temporal lobe');
+   blob(0,.75,-.05,.75,.42,.58,0xe0b0ad,'Parietal lobe');
+   blob(0,-.55,-.03,.55,.35,.5,0xb77a85,'Occipital lobe');
+   blob(0,-1.05,-.08,.48,.38,.42,0xd5a08d,'Cerebellum');
+   for(let i=0;i<5;i++){let y=.72-i*.25;tube([[-.82,y,.55],[-.48,y+.08,.62],[0,y,.67],[.48,y+.08,.62],[.82,y,.55]],.018,0xf4d1c9,'Cerebral sulci')}
+   tube([[0,-.55,-.05],[0,-.92,-.05],[0,-1.45,-.05]],.16,0xd7a27c,'Brainstem');
+ }else if(type==='liver'){
+   let l=blob(-.08,.1,0,1.28,.72,.52,0x9c513d,'Right lobe');l.rotation.z=-.12;
+   blob(.72,.28,.02,.72,.48,.48,0xb8664c,'Left lobe');
+   blob(-.48,-.48,.08,.34,.25,.32,0x854332,'Caudate lobe');
+   blob(.1,-.43,.12,.48,.24,.3,0xb66b50,'Quadrate lobe');
+   tube([[.78,-.15,.25],[.4,-.18,.38],[.08,-.25,.38]],.065,0xc94d53,'Hepatic artery');
+   tube([[.85,-.34,.18],[.48,-.32,.36],[.1,-.28,.38]],.09,0x4b8fc2,'Portal vein');
+   tube([[-.3,.45,-.15],[-.35,.78,-.2],[-.2,1.05,-.2]],.08,0x5795c7,'Hepatic veins');
+ }
+}
+function renderLoop(){requestAnimationFrame(renderLoop);if(renderer&&scene&&camera)renderer.render(scene,camera)}
+function setup(){if(renderer)return;let el=document.getElementById('threeDCanvas');if(!el)return;scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1b2b);camera=new THREE.PerspectiveCamera(38,el.clientWidth/el.clientHeight,.1,100);camera.position.z=7;renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(el.clientWidth,el.clientHeight);el.innerHTML='';el.appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x233344,2));let l=new THREE.DirectionalLight(0xffffff,2);l.position.set(4,5,6);scene.add(l);load3DModel(active);renderer.domElement.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY};renderer.domElement.onpointermove=e=>{if(drag&&root){root.rotation.y+=(e.clientX-px)*.01;root.rotation.x+=(e.clientY-py)*.01;px=e.clientX;py=e.clientY}};renderer.domElement.onpointerup=e=>{drag=false;pointer.x=e.offsetX/el.clientWidth*2-1;pointer.y=-(e.offsetY/el.clientHeight)*2+1;ray.setFromCamera(pointer,camera);let h=ray.intersectObjects(pickables)[0];if(h)showPart(h.object.name)};document.getElementById('threeZoom').oninput=e=>camera.position.z=+e.target.value;renderLoop()}
+window.load3DModel=type=>{active=type;if(!renderer){setup();return}if(root)scene.remove(root);build(type);scene.add(root);document.getElementById('threeDTitle').textContent='3D '+type[0].toUpperCase()+type.slice(1)+' Explorer';let a=info[type];document.getElementById('threeDParts').innerHTML=a.map(x=>'<button>'+x[0]+'</button>').join('');[...document.getElementById('threeDParts').children].forEach((b,i)=>b.onclick=()=>showPart(a[i][0]));showPart(a[0][0])};
+function showPart(n){let d=(info[active]||[]).find(x=>x[0]===n);if(d)document.getElementById('threeDInfo').innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p>'}
+window.reset3D=()=>{if(root)root.rotation.set(0,0,0);if(camera)camera.position.z=7;let z=document.getElementById('threeZoom');if(z)z.value=7};
+window.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[onclick*="threeDPage"]').forEach(b=>b.addEventListener('click',()=>setTimeout(setup,150)))});
+</script>
+<script>
+/* Bilingual interface: English is default; Hindi can be toggled at any time. */
+const gmHindi = new Map([
+ ["⌂ Home","⌂ होम"],["☰ Menu","☰ मेन्यू"],["ECG Lab","ईसीजी लैब"],["Human Anatomy","मानव शरीर रचना"],
+ ["Physiology Lab","फिजियोलॉजी लैब"],["Clinical Cases","क्लिनिकल केस"],["MCQ Practice","MCQ अभ्यास"],
+ ["Heart & Lung Sounds","हृदय और फेफड़ों की ध्वनियाँ"],["Radiology Basics","रेडियोलॉजी की मूल बातें"],
+ ["Study Materials","अध्ययन सामग्री"],["Heart Murmur Lab","हार्ट मर्मर लैब"],["ABG Lab","ABG लैब"],
+ ["Inguinal Canal 3D","इनगुइनल कैनाल 3D"],["Liver USG Simulator","लिवर USG सिम्युलेटर"],
+ ["Learning Labs","लर्निंग लैब्स"],["Choose a subject to explore interactive lessons and practice tools.","इंटरैक्टिव पाठ और अभ्यास टूल्स के लिए विषय चुनें।"],
+ ["All modules free","सभी मॉड्यूल निःशुल्क"],["Explore. Understand.","जानें और समझें।"],["Practise Medicine.","चिकित्सा का अभ्यास करें।"],
+ ["FREE MEDICAL LEARNING PLATFORM","निःशुल्क मेडिकल लर्निंग प्लेटफॉर्म"],
+ ["Interactive medical learning models for ECG, physiology, anatomy, clinical reasoning, MCQs and bedside sounds. Open a lab and learn at your own pace.","ECG, फिजियोलॉजी, एनाटॉमी, क्लिनिकल रीजनिंग, MCQ और बेडसाइड साउंड के इंटरैक्टिव मॉडल। लैब खोलें और अपनी गति से सीखें।"],
+ ["✦ Interactive learning","✦ इंटरैक्टिव लर्निंग"],["♫ Audio demonstrations","♫ ऑडियो डेमो"],["✓ Free access","✓ निःशुल्क"],["▣ Mobile friendly","▣ मोबाइल के अनुकूल"]
+]);
+let gmHindiOn=false;
+function toggleLanguage(){
+ gmHindiOn=!gmHindiOn;
+ document.documentElement.lang=gmHindiOn?"hi":"en";
+ const b=document.getElementById("langToggle"); if(b)b.textContent=gmHindiOn?"English":"हिंदी";
+ document.querySelectorAll("#siteMenu button,.navhome,.navmenu").forEach(el=>{
+   if(!el.dataset.gmEnglish)el.dataset.gmEnglish=el.textContent.trim();
+   const en=el.dataset.gmEnglish; el.textContent=gmHindiOn?(gmHindi.get(en)||en):en;
+ });
+ document.querySelectorAll(".hero-home h1,.hero-home p,.hero-home .eyebrow,.hero-pills span,.sectionhead h2,.sectionhead p,.sectionhead .pill").forEach(el=>{
+   if(!el.dataset.gmEnglish)el.dataset.gmEnglish=el.textContent.trim();
+   const en=el.dataset.gmEnglish;el.textContent=gmHindiOn?(gmHindi.get(en)||en):en;
+ });
+}
+document.addEventListener("DOMContentLoaded",()=>{
+ const search=document.getElementById("moduleSearch");
+ if(search)search.addEventListener("input",()=>{
+   const q=search.value.toLowerCase().trim();
+   document.querySelectorAll(".model-card").forEach(card=>{
+     card.style.display=card.innerText.toLowerCase().includes(q)?"":"none";
+   });
+ });
+});
+</script>
+
+
+<script>
+(()=>{
+ const notes={
+  P:"<b>P wave:</b> Atrial depolarization. In sinus rhythm it is usually consistent in morphology and precedes each QRS complex.",
+  PR:"<b>PR interval:</b> From the start of P to the start of QRS; reflects atrial depolarization and conduction through the AV junction. Typical adult range: 120–200 ms.",
+  QRS:"<b>QRS complex:</b> Ventricular depolarization. A narrow QRS is usually under 120 ms; widening may reflect bundle branch block, ventricular origin or intraventricular conduction delay.",
+  ST:"<b>ST segment:</b> From the end of QRS (J point) to the start of T. Assess elevation or depression relative to the baseline and in anatomically related leads.",
+  T:"<b>T wave:</b> Ventricular repolarization. Consider polarity, symmetry and amplitude in the context of lead, age, symptoms and electrolytes.",
+  QT:"<b>QT interval:</b> From QRS onset to T-wave end; represents ventricular depolarization and repolarization. Correct for heart rate (QTc) before interpretation."
+ };
+ document.querySelectorAll("#waveButtons button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#waveButtons button").forEach(x=>x.classList.toggle("active",x===b));
+  document.getElementById("waveTutorInfo").innerHTML=notes[b.dataset.wave];
+ }));
+})();
+</script>
+</body></html>
